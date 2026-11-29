@@ -10,7 +10,7 @@
     "deploy": "npm run build && wrangler deploy"
   },
   "devDependencies": {
-    "marked": "^18.2.1",
-    "wrangler": "^4.165.0"
+    "marked": "^18.3.0",
+    "wrangler": "^4.168.0"
   }
 }
