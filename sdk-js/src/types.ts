@@ -106,7 +106,7 @@ export interface ExecutionReceipt {
   agentB: { id: string; role: "worker" };
   task: { capability: string; specHash: string; createdAt: string };
   result: { outputHash: string; outputUri?: string; completedAt: string };
-  settlement?: { paymentRef?: string; amount?: string; currency?: string };
+  settlement?: { paymentRef?: string; amount?: string; currency?: string; method?: string; network?: string; transaction?: string; authorizationCommitment?: string };
   verification: { method: VerificationMethod; verifier?: string; outcome: ReceiptOutcome };
   dispute: {
     status: DisputeStatus;

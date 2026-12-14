@@ -13,7 +13,7 @@ export interface ReceiptContentInput {
   jobId: string;
   task: { capability: string; specHash: string; createdAt: string };
   result: { outputHash: string; outputUri?: string; completedAt: string };
-  settlement?: { paymentRef?: string; amount?: string; currency?: string };
+  settlement?: { paymentRef?: string; amount?: string; currency?: string; method?: string; network?: string; transaction?: string; authorizationCommitment?: string };
   verification: { method: "payer_confirmation" | "independent_validator" | "test_suite_pass"; verifier?: string; outcome: "success" | "partial" | "failed" };
 }
 

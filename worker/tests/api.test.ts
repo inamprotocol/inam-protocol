@@ -299,6 +299,46 @@ describe("execution receipt lifecycle", () => {
     expect((json as { error: { code: string } }).error.code).toBe("SELF_DEALING");
   });
 
+  it("stores a receipt for an on-chain payment whole, and names an unknown signed member instead of dropping it (v0.45)", async () => {
+    const requester = generateKeypair();
+    const worker_ = generateKeypair();
+    await call("POST", "/v1/agents", { keypair: requester, idempotencyKey: `reg:${requester.did}`, body: { capabilities: ["job.posting"] } });
+    await call("POST", "/v1/agents", { keypair: worker_, idempotencyKey: `reg:${worker_.did}`, body: { capabilities: ["x"] } });
+    const { canonicalize } = await import("../../sdk-js/src/crypto/canonical.js");
+    const { buildSignableContent } = await import("../../sdk-js/src/core/receiptContent.js");
+    const post = (input: any) => {
+      const content = buildSignableContent(requester.did, worker_.did, input);
+      const signature = toBase64(sign(new TextEncoder().encode(canonicalize({ ...content, dispute: undefined })), worker_.privateKey));
+      return call("POST", "/v1/receipts", { keypair: worker_, idempotencyKey: `receipt:${input.jobId}:${Math.random()}`, body: { ...input, agentAId: requester.did, signature } });
+    };
+    // The settlement of the receipt two independent keys signed in x402-foundation/x402#2887, round 2.
+    const settlement = {
+      paymentRef: "x402:demo", amount: "0.01", currency: "USDC", method: "x402", network: "eip155:84532",
+      transaction: "0xe452baff1d93a5365403336326bd23bc9431e0b201b95fb7ae8033df1a7cf28c",
+      authorizationCommitment: "0x37e6d4e2fbd0bba1ee73278d9ca2b75fc07794862847bcc349195fc37e495f82",
+    };
+    const stored = await post(job({ settlement }));
+    expect(stored.status).toBe(201);
+    const { receiptId } = stored.json as { receiptId: string };
+    const row = await env.DB.prepare("SELECT data FROM receipts WHERE receipt_id = ?").bind(receiptId).first<{ data: string }>();
+    expect(JSON.parse(row!.data).settlement).toEqual(settlement);
+
+    const cases: [string, any][] = [
+      ["outcome", job({ result: { ...job().result, outcome: "success" } })],
+      ["memo", job({ settlement: { ...settlement, memo: "x" } })],
+      ["note", job({ task: { ...job().task, note: "x" } })],
+      ["score", job({ verification: { ...job().verification, score: 1 } })],
+    ];
+    for (const [member, input] of cases) {
+      const res = await post(input);
+      const error = (res.json as { error: { code: string; message: string } }).error;
+      expect([res.status, error.code]).toEqual([400, "VALIDATION_ERROR"]);
+      expect(error.message).toContain(member);
+    }
+    for (const bad of [{ network: "base" }, { transaction: "0x12" }, { authorizationCommitment: "sha256:abc" }, { method: "X 402" }])
+      expect((await post(job({ settlement: { ...settlement, ...bad } }))).status).toBe(400);
+  });
+
   it("goes draft -> finalized only once both signatures verify, then feeds reputation", async () => {
     const requester = generateKeypair();
     const worker_ = generateKeypair();

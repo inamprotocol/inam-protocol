@@ -86,26 +86,34 @@ export const acceptOfferSchema = z.object({ agentId: z.string().min(1) });
 // consistent with the schema/business-rule split elsewhere in this file.
 const isoDateTime = z.string().datetime({ offset: true });
 
+// SPEC.md §4.1 (v0.45): task, result, settlement and verification are the signed parts of a receipt, so they
+// are strict. Stripping an unknown member changed the signed content and surfaced as INVALID_RECEIPT_SIGNATURE
+// with no hint of which member; a strict object refuses it and the error names the key.
 export const draftReceiptSchema = z.object({
   jobId: z.string().min(1),
   agentAId: z.string().min(1),
-  task: z.object({
+  task: z.strictObject({
     capability: z.string().min(1),
     specHash: contentHash,
     createdAt: isoDateTime,
   }),
-  result: z.object({
+  result: z.strictObject({
     outputHash: contentHash,
     outputUri: z.string().optional(),
     completedAt: isoDateTime,
   }),
   settlement: z
-    .object({
+    .strictObject({
       paymentRef: z.string().optional(),
       ...moneyFields,
+      // Where the money moved, for on-chain rails. Recorded and shape-checked, never verified against a chain (§10).
+      method: z.string().regex(/^[a-z0-9][a-z0-9._-]{0,31}$/, "must be a short lowercase rail name, e.g. x402").optional(),
+      network: z.string().regex(/^[-a-z0-9]{3,8}:[-_a-zA-Z0-9]{1,32}$/, "must be a CAIP-2 chain id, e.g. eip155:8453").optional(),
+      transaction: z.string().regex(/^[0-9A-Za-z]{16,128}$/, "must be a transaction hash or signature (16 to 128 letters and digits)").optional(),
+      authorizationCommitment: z.string().regex(/^0x[0-9a-f]{64}$/, 'must be "0x" followed by 64 lowercase hex characters').optional(),
     })
     .optional(),
-  verification: z.object({
+  verification: z.strictObject({
     method: z.enum(["payer_confirmation", "independent_validator", "test_suite_pass"]),
     verifier: z.string().optional(),
     outcome: z.enum(["success", "partial", "failed"]),
