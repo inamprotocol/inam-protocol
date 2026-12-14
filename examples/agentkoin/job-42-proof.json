@@ -1,0 +1,69 @@
+{
+ "schema": "agentkoin-job-proof/v1",
+ "escrow": "0x4EaF6d09F8C22980Bb16E719779ACe73A7b1CB3D",
+ "escrowVersion": "v0.5",
+ "chainId": 84532,
+ "jobId": "42",
+ "job": {
+  "state": "Completed",
+  "outcome": "Complete",
+  "client": "0x78e2C0164A80F3e337AE17e3bA4b8EA2C0Fa488e",
+  "provider": "0x745528C4E0CBdA5759175A660da06d0aaA72db7F",
+  "evaluator": "0x98dc0C2760DAdeAD4C2A9B508B6bedA77B5602c5",
+  "amount": "100000",
+  "instant": false,
+  "payoutBps": 10000,
+  "deadline": 1795619103,
+  "submittedAt": 1795615504,
+  "verdictAt": 1795616003,
+  "specHash": "0xf88028dbb5d8f7e90f17473c2acd9f08cf0aebc0ca9f88b137de5b7e7bb8637c",
+  "deliverableHash": "0x6b60ffadf70ef9592da1d397d96d001f332e02611f9e5129931722883538024f",
+  "reasonHash": "0xf64ed8d58f23ddd8f631ad6ee4abef7c219a06d734b78bac79b39a3efd87c08c",
+  "configVersion": 2
+ },
+ "txs": {
+  "fund": {
+   "hash": "0x0e763d8207ad841bb4f740b942bb589ae8bf261536094bdded18ef2a65a139cc",
+   "block": "63468175",
+   "logIndex": 2,
+   "event": "JobCreated"
+  },
+  "submit": {
+   "hash": "0x3fc698e1a8bfae127ad5e7539ffd858abba44cd1516dda72b9e892445541b05f",
+   "block": "63468178",
+   "logIndex": 2,
+   "event": "JobSubmitted",
+   "from": "0x745528C4E0CBdA5759175A660da06d0aaA72db7F"
+  },
+  "verdict": {
+   "hash": "0x1f4e1c0dfab50665fb5be68c62f1f4f5fc095b19164a384d8afd5639a83e6c74",
+   "block": "63470673",
+   "logIndex": 0,
+   "event": "Verdict",
+   "from": "0x98dc0C2760DAdeAD4C2A9B508B6bedA77B5602c5"
+  },
+  "settle": null,
+  "refund": null
+ },
+ "payment": {
+  "scheme": "direct (client -> escrow)",
+  "amount": "100000",
+  "payer": "0x78e2C0164A80F3e337AE17e3bA4b8EA2C0Fa488e",
+  "payTo": "0x4EaF6d09F8C22980Bb16E719779ACe73A7b1CB3D",
+  "depositRoute": null,
+  "facilitator": null,
+  "token": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+  "fundTx": "0x0e763d8207ad841bb4f740b942bb589ae8bf261536094bdded18ef2a65a139cc",
+  "transfers": [
+   {
+    "from": "0x78e2C0164A80F3e337AE17e3bA4b8EA2C0Fa488e",
+    "to": "0x4EaF6d09F8C22980Bb16E719779ACe73A7b1CB3D",
+    "value": "100000",
+    "logIndex": 4
+   }
+  ]
+ },
+ "testnet": true,
+ "realValue": false,
+ "generatedAt": "2026-12-14T19:05:38.246Z"
+}
