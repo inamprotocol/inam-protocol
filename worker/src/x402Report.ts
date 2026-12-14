@@ -18,6 +18,7 @@ import * as receiptService from "./receiptService.js";
 import { computeReputation } from "./reputationService.js";
 import { fromBase64, fromHex, sign, toHex } from "../../sdk-js/src/crypto/keys.js";
 import { webBotAuthHeaders } from "../../sdk-js/src/webBotAuth.js";
+import { inamX402Extension } from "../../sdk-js/src/x402.js";
 
 const USDC: Record<string, { asset: string; name: string }> = {
   "eip155:8453": { asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", name: "USD Coin" },
@@ -59,7 +60,8 @@ function paymentRequired(c: Context<AppEnv>, offer: X402Offer, error?: string) {
       scheme: "exact", network, amount: offer.price, asset: usdc.asset, payTo: c.env.X402_PAY_TO!,
       maxTimeoutSeconds: 60, extra: { name: usdc.name, version: "2" },
     }],
-    extensions: { bazaar: offer.bazaar },
+    // Our own routes name their INAM ID like any seller (SPEC.md §11.2), so the SDK's gate can check them.
+    extensions: { bazaar: offer.bazaar, ...(c.env.X402_INAM_ID ? inamX402Extension(c.env.X402_INAM_ID) : {}) },
   };
 }
 

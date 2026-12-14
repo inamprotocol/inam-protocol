@@ -260,6 +260,9 @@ export interface Env {
   /** Payout wallet (public EVM address) for the paid x402 routes, /v1/x402/report
    * and /v1/x402/check. Unset = both routes off. */
   X402_PAY_TO?: string;
+  /** INAM ID (did:key) the paid routes name in the 402's `extensions.inam` (SPEC.md §11.2). It must have
+   * proved control of X402_PAY_TO through an `erc8004_id` link, or the SDK's gate refuses the route. Unset = no extension. */
+  X402_INAM_ID?: string;
   /** CAIP-2 network for that payment; default eip155:8453 (Base). */
   X402_NETWORK?: string;
   /** x402 facilitator base URL; default CDP's (https://api.cdp.coinbase.com/platform/v2/x402)

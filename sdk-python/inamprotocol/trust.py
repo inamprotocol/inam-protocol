@@ -6,6 +6,7 @@ is confirmed. INAM holds no money, so the escrow runs on the caller's own rail.
 Reason strings match the TypeScript SDK exactly.
 """
 
+import math
 from typing import Any, Dict, List, Optional
 
 from .canonical import _format_number
@@ -15,13 +16,24 @@ EVIDENCE_RANK = {"none": 0, "countersigned": 1, "independently_verified": 2}
 DEFAULT_ESCROW_FLAGS = ["in_dispute", "attestation_rejected", "nonperformance_reported", "concentrated_counterparty", "succession_pending"]
 
 
+def _rank(level: Any) -> int:
+    return EVIDENCE_RANK[level] if isinstance(level, str) and level in EVIDENCE_RANK else -1
+
+
 def policy_failure(reputation: Dict[str, Any], min_evidence: str = "countersigned", min_trust_score: float = 0) -> Optional[str]:
     """Why ``reputation`` misses the bar, or None if it meets it."""
-    level = reputation["evidenceLevel"]
-    if EVIDENCE_RANK[level] < EVIDENCE_RANK[min_evidence]:
+    level, score = reputation.get("evidenceLevel"), reputation.get("trustScore")
+    # Fail closed, with the TypeScript SDK's reasons: a record or policy that cannot be ranked meets no minimum.
+    if _rank(min_evidence) < 0:
+        return f"policy minEvidence {min_evidence} is not a known level"
+    if _rank(level) < 0:
+        return "evidenceLevel is missing or not a known level"
+    if _rank(level) < _rank(min_evidence):
         return f"evidence {level} is below {min_evidence}"
-    if reputation["trustScore"] < min_trust_score:
-        return f"trustScore {_format_number(reputation['trustScore'])} is below {_format_number(min_trust_score)}"
+    if isinstance(score, bool) or not isinstance(score, (int, float)) or not math.isfinite(score):
+        return "trustScore is missing or not a number"
+    if not score >= min_trust_score:
+        return f"trustScore {_format_number(score)} is below {_format_number(min_trust_score)}"
     return None
 
 

@@ -61,6 +61,42 @@ describe("x402 verify-before-pay gate (SPEC.md §11.2)", () => {
     expect(await blockedReason(withInamX402Gate(server402([BOUND]), registry({ trustScore: 5 }), { minTrustScore: 20 })("https://x"))).toMatch(/trustScore 5/);
   });
 
+  // Reported by Ryan Gillespie (Optitransfer, x402-conformance): undefined < 1 is false, so these records used to pass.
+  it.each([
+    ["no evidenceLevel", { trustScore: 40 }, {}, /evidenceLevel is missing/],
+    ["an unranked evidenceLevel", { trustScore: 40, evidenceLevel: "self_attested" }, {}, /evidenceLevel is missing/],
+    ["an inherited property name as evidenceLevel", { trustScore: 40, evidenceLevel: "constructor" }, {}, /evidenceLevel is missing/],
+    ["no trustScore", { evidenceLevel: "countersigned" }, { minTrustScore: 50 }, /trustScore is missing/],
+    ["a non-numeric trustScore", { evidenceLevel: "countersigned", trustScore: "80" }, {}, /trustScore is missing/],
+    ["an unknown minEvidence in the policy", { evidenceLevel: "countersigned", trustScore: 40 }, { minEvidence: "verified" }, /policy minEvidence/],
+    ["a NaN minTrustScore in the policy", { evidenceLevel: "countersigned", trustScore: 40 }, { minTrustScore: NaN }, /trustScore 40 is below/],
+  ])("fails closed on a reputation record or policy it cannot rank: %s", async (_n, reputation, policy, reason) => {
+    const inam = { getAgent: async () => ({ id: DID, linked: { erc8004_id: BOUND } }), getReputation: async () => reputation } as unknown as InamClient;
+    expect(await blockedReason(withInamX402Gate(server402([BOUND]), inam, policy as never)("https://x"))).toMatch(reason);
+  });
+
+  it("refuses malformed input with X402PaymentBlocked, never a TypeError", async () => {
+    const noPayTo = (order: (string | undefined)[]) => server402(order as string[]);
+    // An offer with no payTo next to the bound one is dropped, not thrown on, whichever comes first.
+    for (const order of [[BOUND, undefined], [undefined, BOUND]]) {
+      const res = await withInamX402Gate(noPayTo(order), registry())("https://x");
+      expect(JSON.parse(Buffer.from(res.headers.get("payment-required")!, "base64").toString()).accepts).toHaveLength(1);
+    }
+    const noLinked = { getAgent: async () => ({ id: DID }), getReputation: async () => ({ trustScore: 40, evidenceLevel: "countersigned" }) } as unknown as InamClient;
+    expect(await blockedReason(withInamX402Gate(server402([BOUND]), noLinked)("https://x"))).toMatch(/payTo is not/);
+    const nullHeader: typeof fetch = async () => new Response(null, { status: 402, headers: { "payment-required": Buffer.from("null").toString("base64") } });
+    expect(await blockedReason(withInamX402Gate(nullHeader, registry())("https://x"))).toMatch(/no readable PAYMENT-REQUIRED/);
+  });
+
+  it("reports a registry outage as an outage even when the ID holds '404'", async () => {
+    const err = new Error("GET /v1/agents/did%3Akey%3Az6Mka404b -> 500: {}");
+    const down = { getAgent: () => Promise.reject(err), getReputation: () => Promise.reject(err) } as unknown as InamClient;
+    expect(await blockedReason(withInamX402Gate(server402([BOUND]), down)("https://x"))).toMatch(/registry unavailable/);
+    const gone = new Error("GET /v1/agents/x -> 404: {}");
+    const missing = { getAgent: () => Promise.reject(gone), getReputation: () => Promise.reject(gone) } as unknown as InamClient;
+    expect(await blockedReason(withInamX402Gate(server402([BOUND]), missing)("https://x"))).toMatch(/not found/);
+  });
+
   it("allows a bound, reputable payee and narrows accepts to the bound address", async () => {
     const res = await withInamX402Gate(server402([OTHER, BOUND.toUpperCase().replace("0X", "0x")]), registry())("https://x");
     expect(res.status).toBe(402);
