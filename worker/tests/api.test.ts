@@ -3357,7 +3357,17 @@ describe("paid x402 check (GET /v1/x402/check)", () => {
     expect(doc.paths["/v1/x402/check"].get.responses["402"]).toBeDefined();
     expect(doc.paths["/v1/check"].get["x-payment-info"]).toBeUndefined();
     expect(Object.keys(((await (await get("/openapi.json", env)).json()) as any).paths)).toEqual(["/v1/check"]);
-    expect(await (await get("/.well-known/x402", enabled)).json()).toEqual({ version: 1, resources: ["http://worker.test/v1/x402/check"] });
+    // The manifest states the terms the live 402 offers (amount aside), and lists the report route once a seller ID is set.
+    const live = JSON.parse(atob((await get("/v1/x402/check", enabled)).headers.get("payment-required")!)).accepts[0];
+    const terms = { scheme: live.scheme, network: live.network, asset: live.asset, payTo: live.payTo };
+    expect(await (await get("/.well-known/x402", enabled)).json()).toEqual({ version: 1, resources: ["http://worker.test/v1/x402/check"], accepts: [terms] });
+    const seller = generateKeypair();
+    await call("POST", "/v1/agents", { keypair: seller, idempotencyKey: `x402seller:${seller.did}`, body: { capabilities: ["x"] } });
+    const named = { ...enabled, X402_INAM_ID: seller.did } as typeof env;
+    const manifest = (await (await get("/.well-known/x402", named)).json()) as { resources: string[] };
+    expect(manifest.resources).toEqual(["http://worker.test/v1/x402/check", `http://worker.test/v1/x402/report/${seller.did}`]);
+    expect((await get(new URL(manifest.resources[1]).pathname, named)).status).toBe(402);
+    expect(doc.paths["/v1/x402/check"].get.responses["402"].description).toMatch(/even without `target`/);
     expect((await get("/.well-known/x402", env)).status).toBe(404);
   });
 

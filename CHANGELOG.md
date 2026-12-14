@@ -395,6 +395,7 @@ Each package in this repo (Node reference server, Cloudflare Worker, Python SDK)
 ## Node reference server & Cloudflare Worker
 
 ### Unreleased (Worker) — 2026-12-14
+- **Discovery documents agree with the live 402.** `/.well-known/x402` now carries `accepts` with the terms every paid route shares (scheme, network, asset, payTo; amounts stay per route in `/openapi.json` and the 402), and lists `/v1/x402/report/<X402_INAM_ID>` next to the check route when a seller ID is set, so the manifest and `/openapi.json` name the same two routes. `/openapi.json` says that an unpaid request to `/v1/x402/check` gets 402 even without `target`, and that a paid one without `target` gets 400 and is not charged. Notes 1 to 3 of the same report.
 - **The paid x402 routes can name their INAM ID.** With `X402_INAM_ID` set, the 402 of `/v1/x402/check` and `/v1/x402/report/:id` carries `extensions.inam` next to `bazaar` (SPEC.md §11.2), so a client composed with the SDK's own gate no longer refuses our routes for naming no ID. The ID must have proved control of `X402_PAY_TO`. Unset = unchanged. Reported by Ryan Gillespie (Optitransfer), who ran [x402-conformance](https://github.com/atsp-protocol/x402-conformance) and his own cases against 0.25.0.
 
 ### Worker — 2026-11-25

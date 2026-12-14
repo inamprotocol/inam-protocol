@@ -1,6 +1,7 @@
 import type { Context } from "hono";
 import type { AppEnv } from "./types.js";
 import { CHECK_PRICE_USDC } from "./apiKeys.js";
+import { x402Terms } from "./x402Report.js";
 
 /**
  * Payment discovery for indexers (x402scan, AgentCash): which routes on this host cost money.
@@ -8,7 +9,9 @@ import { CHECK_PRICE_USDC } from "./apiKeys.js";
  * GET /openapi.json      OpenAPI with `x-payment-info` on each paid operation. Format: x402scan docs/DISCOVERY.md
  *                        and @agentcash/discovery SPECIFICATION.md (protocols as objects). It lists only the check
  *                        and report routes; the full API description is openapi.yaml (docs.inamprotocol.org/api).
- * GET /.well-known/x402  x402scan's compatibility list of paid resource URLs. 404 where nothing is sold.
+ * GET /.well-known/x402  x402scan's compatibility list of paid resource URLs, plus `accepts`: the terms every
+ *                        listed route shares (scheme, network, asset, payTo). Amounts differ per route, so they stay
+ *                        in /openapi.json and the live 402. 404 where nothing is sold.
  *
  * The live 402 stays the authority: both documents only point at it.
  */
@@ -39,7 +42,11 @@ export function openApiHandler(specVersion: string) {
               summary: "The same check, paid per call over x402 v2 (USDC on Base)",
               parameters: [TARGET],
               "x-payment-info": paymentInfo(CHECK_PRICE_USDC),
-              responses: { "200": { description: "Check report" }, "400": { description: "Bad target" }, "402": { description: "Payment Required" } },
+              responses: {
+                "200": { description: "Check report" },
+                "400": { description: "Bad target. A request that carries a payment or an API key but no `target` gets this and is not charged." },
+                "402": { description: "Payment Required. A request with no payment and no API key gets this even without `target`, so an indexer can read the price from the challenge." },
+              },
             },
           },
           "/v1/x402/report/{id}": {
@@ -59,5 +66,9 @@ export function openApiHandler(specVersion: string) {
 
 export function wellKnownX402Handler(c: Context<AppEnv>) {
   if (!c.env.X402_PAY_TO) return c.notFound();
-  return c.json({ version: 1, resources: [`${new URL(c.req.url).origin}/v1/x402/check`] });
+  const origin = new URL(c.req.url).origin;
+  const { usdcName: _, ...terms } = x402Terms(c.env);
+  // The report route is per agent; the one concrete URL known to answer 402 is the report on this host's own seller ID.
+  const report = c.env.X402_INAM_ID ? [`${origin}/v1/x402/report/${c.env.X402_INAM_ID}`] : [];
+  return c.json({ version: 1, resources: [`${origin}/v1/x402/check`, ...report], accepts: [terms] });
 }
