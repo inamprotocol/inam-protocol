@@ -11,7 +11,8 @@
     "demo": "tsx scripts/demo.ts",
     "demo:x402": "tsx examples/x402-verify-before-pay.ts",
     "test": "vitest run",
-    "check:versions": "node scripts/check-versions.mjs"
+    "check:versions": "node scripts/check-versions.mjs",
+    "precheck": "node scripts/check-versions.mjs && tsc --noEmit -p tsconfig.json && vitest run && npm --prefix worker test"
   },
   "dependencies": {
     "@noble/ed25519": "^2.1.0",
