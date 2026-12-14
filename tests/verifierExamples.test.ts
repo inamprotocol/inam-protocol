@@ -1,10 +1,12 @@
 import { it } from "vitest";
 import { selfCheck as payee } from "../examples/stripe-x402/payee-check.js";
 import { selfCheck as webhook } from "../examples/webhook/payment-webhook.js";
+import { selfCheck as render } from "../examples/render-receipt.js";
 
 // examples/stripe-x402 and examples/webhook: offline self-checks (stubbed `inam check`, no network).
 it("stripe-x402 payee check blocks fail, and caution under strict", payee);
 it("webhook fulfils only when the buyer check passes and records a receipt", webhook);
+it("render wrapper signs a receipt only after a successful run, over hashes a requester can recompute", render);
 
 // examples/verify-receipt-offline.ts against a receipt finalized by a real (in-process) registry.
 import type { AddressInfo } from "node:net";
