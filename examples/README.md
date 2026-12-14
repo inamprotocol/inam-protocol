@@ -110,6 +110,9 @@ Checks a receipt's content-addressed id, both Ed25519 signatures and (optionally
 ## `render-receipt.ts`
 
 A receipt for a render or any other build step, with no hook in the renderer. The wrapper hashes the input bundle, runs the command, and only on exit 0 hashes the output file and signs a draft receipt as the worker; `specHash` covers the bundle hash, the command with its options and the renderer version, and the spec is returned next to the draft so a requester can recompute it. It proves what the signer claims, not that the renderer ran: that needs an observer the requester trusts or a reproducible render. `npx tsx examples/render-receipt.ts`; test: `tests/verifierExamples.test.ts`.
+## `agentkoin/adapter.ts`
+
+Turns a finished [AgentKoin](https://testnet.agentcoinhq.com) escrow job into the content of an INAM receipt for the job's two parties to sign, with the verdict transaction in `settlement` (SPEC §4.1, v0.45). It takes the bytes behind the job's two on-chain hashes and refuses unless they reproduce them under SHA-256 or keccak256, so the hash mode is checked, not guessed. It returns the client, provider and evaluator wallets so each signer can be matched to the wallet its INAM ID has linked. It trusts the proof JSON as given; check its signature or read the chain before relying on it for money. `npx tsx examples/agentkoin/adapter.ts` runs on the recorded proof of testnet job 42; test: `tests/verifierExamples.test.ts`.
 
 ## `stripe-x402/payee-check.ts`
 
