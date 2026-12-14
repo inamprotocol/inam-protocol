@@ -225,6 +225,17 @@ describe("job lifecycle", () => {
     registerAgent(worker.did, { capabilities: ["x"] });
 
     expect(computeReputation(worker.did).components.nonPerformanceReports).toBe(0);
+    // Give the worker a history, so a report has a score to move.
+    const client = generateKeypair();
+    registerAgent(client.did, { capabilities: ["job.posting"] });
+    const finalize = (requester: typeof client, provider: typeof worker, jobId: string) => {
+      const now = new Date().toISOString();
+      const input = { jobId, task: { capability: "x", specHash: `sha256:${"a".repeat(64)}`, createdAt: now }, result: { outputHash: `sha256:${"b".repeat(64)}`, completedAt: now }, verification: { method: "payer_confirmation" as const, outcome: "success" as const } };
+      const draft = createDraft(provider.did, { ...input, agentAId: requester.did, signature: signDraft(requester.did, provider.privateKey, provider.did, input) });
+      countersign(draft.receiptId, requester.did, signCountersign(draft, requester.privateKey));
+    };
+    finalize(client, worker, `np_history_${worker.did.slice(-6)}`);
+    const clean = computeReputation(worker.did).trustScore;
 
     const job = jobService.postJob(poster.did, { capability: "x", specHash: "sha256:835f1bd8a61aafe09605fc54bf0bffe5e754140954e2530c757344693dba4bab" });
     jobService.submitOffer(job.jobId, worker.did);
@@ -241,6 +252,15 @@ describe("job lifecycle", () => {
     const rep = computeReputation(worker.did);
     expect(rep.components.nonPerformanceReports).toBe(1);
     expect(rep.flags).toContain("nonperformance_reported");
+    // The poster has no finalized receipt of its own: the report is counted and flagged but weighs nothing (§3.3).
+    expect(rep.trustScore).toBe(clean);
+    expect(rep.components.successRate).toBe(1);
+
+    // Once the same poster has a counted receipt, its one report weighs in.
+    const partner = generateKeypair();
+    registerAgent(partner.did, { capabilities: ["x"] });
+    finalize(poster, partner, `np_poster_${poster.did.slice(-6)}`);
+    expect(computeReputation(worker.did).components.successRate).toBeLessThan(1);
   });
 
   it("finds an open job by capability search", () => {
