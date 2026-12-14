@@ -225,6 +225,11 @@ Each package in this repo (Node reference server, Cloudflare Worker, Python SDK)
 
 ## TypeScript/JavaScript SDK (`sdk-js`)
 
+### 0.25.1 — 2026-12-14
+- **Security: the x402 gate and the trust checks fail closed on a reputation record they cannot rank.** `policyFailure` compared against `undefined` when the record had no `evidenceLevel`, a level outside the three ranked ones, or no `trustScore`, so the comparison was false and `withInamX402Gate`, `decideX402`, the A2A check and `checkTrust` let the payee through. Such a record, and a policy naming an unknown `minEvidence` or a non-numeric `minTrustScore`, now meets no minimum. The public registry always sends both fields, so this needed a registry that drops a field or adds a level. Reported by Ryan Gillespie (Optitransfer), who ran [x402-conformance](https://github.com/atsp-protocol/x402-conformance) and his own cases against 0.25.0.
+- **Malformed input is refused with `X402PaymentBlocked`, not a `TypeError`:** an offer with no `payTo`, a registry record with no `linked`, a `PAYMENT-REQUIRED` header that decodes to `null`.
+- **A registry outage is no longer reported as an unknown ID** when the ID itself contains "404": `registryMiss` reads the status only where `InamClient` writes it.
+
 ### 0.25.0 — 2026-11-25
 - **`check <url> --server <name>` reads a signed payee binding.** A wallet can sign (EIP-712, domain `INAM Payee Binding` version `1`) the MCP registry server name it is paid for; the publisher puts the statement in the registry entry at `_meta["io.modelcontextprotocol.registry/publisher-provided"].payeeBinding`. With `--server`, the check reads the latest registry version of that name and adds one line, `payee.binding`: `pass` only when the signature recovers to the declared wallet, the binding names that server, and that wallet and chain are a `payTo` the 402 offers; `fail` when the binding names another wallet or another server; `warn` when the registry cannot be read or the signature is not verified; `info` when the entry declares none. The line names the registry version and `sequence` it read. A pass means the wallet signed the binding. It does not prove control of the server or the deployment. Contract wallets (ERC-1271) are not checked yet and report `warn`. The check cannot find the registry entry from a URL, so the caller names it. `verifyPayeeBinding`, `payeeBindingDigest` and `payeeBindingItem` are exported. The format is imokokok's, from ACP discussion #317, with Reggiebro's scope note; the test uses the synthetic vector posted there.
 
@@ -388,6 +393,9 @@ Each package in this repo (Node reference server, Cloudflare Worker, Python SDK)
 - Verified with a real `npm pack` + clean-room install (fresh throwaway project, no workspace/dev context) confirming `InamClient`, `generateKeypair`, and `canonicalize` all work from the published tarball.
 
 ## Node reference server & Cloudflare Worker
+
+### Unreleased (Worker) — 2026-12-14
+- **The paid x402 routes can name their INAM ID.** With `X402_INAM_ID` set, the 402 of `/v1/x402/check` and `/v1/x402/report/:id` carries `extensions.inam` next to `bazaar` (SPEC.md §11.2), so a client composed with the SDK's own gate no longer refuses our routes for naming no ID. The ID must have proved control of `X402_PAY_TO`. Unset = unchanged. Reported by Ryan Gillespie (Optitransfer), who ran [x402-conformance](https://github.com/atsp-protocol/x402-conformance) and his own cases against 0.25.0.
 
 ### Worker — 2026-11-25
 - **Payment discovery documents.** `GET /openapi.json` on the API host lists the check routes with `x-payment-info` (fixed USD price, protocol `x402`) on the paid ones, in the shape x402scan and AgentCash read. `GET /.well-known/x402` lists the paid check URL for x402scan's compatibility path; it answers 404 where the registry sells nothing. Both only point at the live 402, which stays the authority. The paths `/.well-known/mpp` and `/.well-known/payment-manifest` stay 404: no specification defines them.
@@ -604,6 +612,9 @@ Each package in this repo (Node reference server, Cloudflare Worker, Python SDK)
 - Initial reference implementation: `did:key` identity, content-addressed Execution Receipts (draft → countersign → finalized → disputed), sybil-resistance-informed reputation engine, `InamClient` SDK, Cloudflare Workers deployment (D1 + KV).
 
 ## Python SDK (`sdk-python`)
+
+### 0.15.1 — 2026-12-14
+- **`policy_failure` returns a reason for a record it cannot rank** (no or unknown `evidenceLevel`, no or non-numeric `trustScore`, unknown `min_evidence`) with the TypeScript SDK's strings, where it raised `KeyError`/`TypeError` before. It never allowed such a record.
 
 ### 0.15.0 — 2026-11-09
 - **Breaking: `accept_work(receipt, expected)` requires `expected["outputHash"]`**, same as sdk-js 0.24.0. With no expected hash, or a draft with no `result.outputHash`, it raises the new `NotCompared` (a `ValueError` subclass, exported from `inamprotocol`). A value that differs still raises plain `ValueError`.

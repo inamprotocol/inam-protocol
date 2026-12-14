@@ -3230,6 +3230,11 @@ describe("paid x402 report (x402Report.ts)", () => {
     expect(required.x402Version).toBe(2);
     expect(required.accepts[0]).toMatchObject({ scheme: "exact", network: "eip155:8453", amount: "10000", payTo: PAY_TO, asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913" });
     expect(required.extensions.bazaar.info.input).toEqual({ type: "http", method: "GET" });
+    // SPEC.md §11.2: the 402 names an INAM ID only when one is configured.
+    expect(required.extensions.inam).toBeUndefined();
+    const named = decode((await get(`/v1/x402/report/${kp.did}`, { ...enabled, X402_INAM_ID: kp.did } as typeof env)).headers.get("payment-required"));
+    expect(named.extensions.inam.info.did).toBe(kp.did);
+    expect(named.extensions.bazaar).toEqual(required.extensions.bazaar);
 
     const calls: string[] = [];
     const realFetch = globalThis.fetch;

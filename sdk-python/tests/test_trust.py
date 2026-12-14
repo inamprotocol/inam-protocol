@@ -79,3 +79,14 @@ def test_check_trust_denies_on_registry_outage_and_says_so():
 
     assert check_trust(DID, Down503())["reasons"] == ["INAM registry unavailable (HTTP 503)"]
     assert check_trust(DID, Offline()) == {"did": DID, "decision": "deny", "reasons": ["INAM registry unavailable (TimeoutError)"]}
+
+
+def test_policy_failure_fails_closed_on_what_it_cannot_rank():
+    from inamprotocol.trust import policy_failure
+
+    assert policy_failure({"trustScore": 40}) == "evidenceLevel is missing or not a known level"
+    assert policy_failure({"trustScore": 40, "evidenceLevel": "self_attested"}) == "evidenceLevel is missing or not a known level"
+    assert policy_failure({"evidenceLevel": "countersigned"}, min_trust_score=50) == "trustScore is missing or not a number"
+    assert policy_failure({"evidenceLevel": "countersigned", "trustScore": "80"}) == "trustScore is missing or not a number"
+    assert policy_failure({"evidenceLevel": "countersigned", "trustScore": 40}, min_evidence="verified") == "policy minEvidence verified is not a known level"
+    assert policy_failure({"evidenceLevel": "countersigned", "trustScore": 40}) is None
