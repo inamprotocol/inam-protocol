@@ -4,6 +4,10 @@ Each package in this repo (Node reference server, Cloudflare Worker, Python SDK)
 
 ## Protocol specification (`SPEC.md`)
 
+### v0.45 (Draft) — 2026-12-14
+- **On-chain settlement members (§4.1).** `settlement` gains optional `method`, `network` (CAIP-2), `transaction` and `authorizationCommitment`, shape-checked and not verified against a chain. A receipt for a paid x402 call, signed by two independent keys, could not be stored before because the registry dropped these members and the id no longer matched. Issue #189.
+- **Signed parts are closed (§4.1).** An unknown member inside `task`, `result`, `settlement` or `verification` is refused with a `VALIDATION_ERROR` that names it, instead of being removed silently and failing later as `INVALID_RECEIPT_SIGNATURE`. No stored receipt is affected: a receipt signed over an unknown member was never accepted. A sender that adds a member but signs without it is now refused.
+
 ### v0.44 (Draft) — 2026-10-17
 - **Verifier grants are logged (§13.1).** Every successful `POST /agents/:id/verifier-status` appends a `verifier_status_changed` leaf with `{ agentId, authorized, operator }`. Grants made earlier enter the log when the operator repeats them. Consumers that switch on `entryType` must accept the new value; proofs and the monitor are unaffected. (v0.43 is taken by PR #140.)
 
