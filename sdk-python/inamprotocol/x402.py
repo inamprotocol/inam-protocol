@@ -50,15 +50,16 @@ def x402_policy_input(
     """Exactly what ``decide_x402`` reads, with defaults applied. ``request`` has
     ``resource``, ``amount``, ``network`` and ``nonce``."""
     bound = (agent.get("linked") or {}).get("erc8004_id")
+    # A field the record lacks is left out, as JS leaves out `undefined`: the hash matches and the decision is a deny.
+    seen = {k: reputation[src] for k, src in (("evidence_level", "evidenceLevel"), ("trust_score", "trustScore")) if src in reputation}
     return {
+        **seen,
         "policy_version": X402_POLICY_VERSION,
         "policy": {"minEvidence": min_evidence, "minTrustScore": min_trust_score},
         "counterparty_did": agent["id"],
         "revoked": bool(agent.get("revokedAt")),
         "bound_wallet": bound.lower() if bound else None,
         "pay_to": [a.lower() for a in pay_to],
-        "evidence_level": reputation["evidenceLevel"],
-        "trust_score": reputation["trustScore"],
         "trust_profile_issued_at": ((reputation.get("evidence") or {}).get("freshness") or {}).get("evaluatedAt"),
         "requested_resource": request["resource"],
         "requested_amount": request["amount"],
