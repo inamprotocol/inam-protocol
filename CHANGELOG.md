@@ -619,6 +619,9 @@ Each package in this repo (Node reference server, Cloudflare Worker, Python SDK)
 
 ## Python SDK (`sdk-python`)
 
+### 0.15.2 — 2026-12-15
+- **`counterparty_context` and `x402_policy_input` deny a record with no `evidenceLevel` or no `trustScore`** where they raised `KeyError` before. The missing field is left out of the policy input, so `policy_input_hash` equals the TypeScript SDK's for the same record. Nothing could be paid either way. Reported by Ryan Gillespie (Optitransfer) from a rerun of his [x402-conformance](https://github.com/atsp-protocol/x402-conformance) cases against 0.15.1.
+
 ### 0.15.1 — 2026-12-14
 - **`policy_failure` returns a reason for a record it cannot rank** (no or unknown `evidenceLevel`, no or non-numeric `trustScore`, unknown `min_evidence`) with the TypeScript SDK's strings, where it raised `KeyError`/`TypeError` before. It never allowed such a record.
 
