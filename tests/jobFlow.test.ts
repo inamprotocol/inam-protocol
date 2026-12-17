@@ -261,6 +261,8 @@ describe("job lifecycle", () => {
     registerAgent(partner.did, { capabilities: ["x"] });
     finalize(poster, partner, `np_poster_${poster.did.slice(-6)}`);
     expect(computeReputation(worker.did).components.successRate).toBeLessThan(1);
+    // Negative evidence never raises a score (issue #205): this was 5.5 -> 5.9 while the last term counted all weight.
+    expect(computeReputation(worker.did).trustScore).toBeLessThan(clean);
   });
 
   it("finds an open job by capability search", () => {
