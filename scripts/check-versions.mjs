@@ -12,7 +12,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
-const read = (p) => readFileSync(path.join(ROOT, p), "utf-8");
+// CRLF checkouts (Windows) must read like CI's LF ones, or the multi-line patterns below miss.
+const read = (p) => readFileSync(path.join(ROOT, p), "utf-8").replace(/\r\n/g, "\n");
 const json = (p) => JSON.parse(read(p));
 const errors = [];
 const expect = (what, got, want) => {

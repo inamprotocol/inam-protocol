@@ -1,0 +1,28 @@
+name: x402 conformance
+
+# Runs Optitransfer's open x402-conformance suite (https://github.com/atsp-protocol/x402-conformance)
+# against the live paid route: two unpaid GETs (the route and /.well-known/x402), nothing is paid or signed.
+# Checks P1-P7, P9 and P10: the 402 answer, its PAYMENT-REQUIRED header, the bazaar info and the manifest.
+on:
+  workflow_run:
+    workflows: ["Deploy API"]
+    types: [completed]
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+  pull_request:
+    paths: [".github/workflows/x402-conformance.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  resource:
+    name: Paid route answers a well-formed 402
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pipx run --spec x402-conformance==1.7.0 x402conf resource https://api.inamprotocol.org/v1/x402/check --well-known --fail-on-error

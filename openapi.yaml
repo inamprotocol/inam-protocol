@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: INAM Protocol Registry API
-  version: "0.45.0"
+  version: "0.46.0"
   description: >
     The open reputation, verification, and economic-history layer for the agent
     economy. See SPEC.md in this repository for the full protocol specification
@@ -1585,6 +1585,11 @@ components:
             paymentRef: { type: string }
             amount: { type: string, pattern: '^\d+(\.\d+)?$', description: "Non-negative decimal string; INAM records it, verifies no payment (SPEC.md §4.1, §10)" }
             currency: { type: string, pattern: '^[A-Za-z0-9]{1,16}$', description: "Short currency-code token, e.g. USD or USDC" }
+            method: { type: string, pattern: '^[a-z0-9][a-z0-9._-]{0,31}$', description: "Rail name, e.g. x402 (v0.45)" }
+            network: { type: string, pattern: '^[-a-z0-9]{3,8}:[-_a-zA-Z0-9]{1,32}$', description: "CAIP-2 chain id, e.g. eip155:8453 (v0.45)" }
+            transaction: { type: string, pattern: '^[0-9A-Za-z]{16,128}$', description: "Transaction hash or signature on that network; recorded, not verified (v0.45)" }
+            authorizationCommitment: { type: string, pattern: '^0x[0-9a-f]{64}$', description: "Commitment to the payment authorization (v0.45)" }
+          additionalProperties: false
         verification:
           type: object
           required: [method, outcome]

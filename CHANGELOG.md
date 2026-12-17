@@ -4,8 +4,12 @@ Each package in this repo (Node reference server, Cloudflare Worker, Python SDK)
 
 ## Protocol specification (`SPEC.md`)
 
-### v0.45 (Draft) — 2026-11-25
+### v0.46 (Draft) — 2026-12-17
 - **The paid check signs its answer (§6).** `GET /x402/check` returns the free check's verdict and lines plus `type: "inam.check.v1"` and an `attestation` (`signer`, `alg`, `signature`): an Ed25519 signature by the registry's hosted-agent key over the canonical body without `attestation`. A payer can keep the report as evidence of what it relied on. Payment changes no verdict and no score; the free `GET /check` is unchanged. A free-tier call with an `INAM-Key` is signed too. `sdk-js` exports `verifyCheckAttestation`. A registry without a hosted-agent key returns the body unsigned, as before. Comment period: issue #191.
+
+### v0.45 (Draft) — 2026-12-14
+- **On-chain settlement members (§4.1).** `settlement` gains optional `method`, `network` (CAIP-2), `transaction` and `authorizationCommitment`, shape-checked and not verified against a chain. A receipt for a paid x402 call, signed by two independent keys, could not be stored before because the registry dropped these members and the id no longer matched. Issue #189.
+- **Signed parts are closed (§4.1).** An unknown member inside `task`, `result`, `settlement` or `verification` is refused with a `VALIDATION_ERROR` that names it, instead of being removed silently and failing later as `INVALID_RECEIPT_SIGNATURE`. No stored receipt is affected: a receipt signed over an unknown member was never accepted. A sender that adds a member but signs without it is now refused.
 
 ### v0.44 (Draft) — 2026-10-17
 - **Verifier grants are logged (§13.1).** Every successful `POST /agents/:id/verifier-status` appends a `verifier_status_changed` leaf with `{ agentId, authorized, operator }`. Grants made earlier enter the log when the operator repeats them. Consumers that switch on `entryType` must accept the new value; proofs and the monitor are unaffected. (v0.43 is taken by PR #140.)
@@ -228,6 +232,11 @@ Each package in this repo (Node reference server, Cloudflare Worker, Python SDK)
 
 ## TypeScript/JavaScript SDK (`sdk-js`)
 
+### 0.25.1 — 2026-12-14
+- **Security: the x402 gate and the trust checks fail closed on a reputation record they cannot rank.** `policyFailure` compared against `undefined` when the record had no `evidenceLevel`, a level outside the three ranked ones, or no `trustScore`, so the comparison was false and `withInamX402Gate`, `decideX402`, the A2A check and `checkTrust` let the payee through. Such a record, and a policy naming an unknown `minEvidence` or a non-numeric `minTrustScore`, now meets no minimum. The public registry always sends both fields, so this needed a registry that drops a field or adds a level. Reported by Ryan Gillespie (Optitransfer), who ran [x402-conformance](https://github.com/atsp-protocol/x402-conformance) and his own cases against 0.25.0.
+- **Malformed input is refused with `X402PaymentBlocked`, not a `TypeError`:** an offer with no `payTo`, a registry record with no `linked`, a `PAYMENT-REQUIRED` header that decodes to `null`.
+- **A registry outage is no longer reported as an unknown ID** when the ID itself contains "404": `registryMiss` reads the status only where `InamClient` writes it.
+
 ### 0.25.0 — 2026-11-25
 - **`check <url> --server <name>` reads a signed payee binding.** A wallet can sign (EIP-712, domain `INAM Payee Binding` version `1`) the MCP registry server name it is paid for; the publisher puts the statement in the registry entry at `_meta["io.modelcontextprotocol.registry/publisher-provided"].payeeBinding`. With `--server`, the check reads the latest registry version of that name and adds one line, `payee.binding`: `pass` only when the signature recovers to the declared wallet, the binding names that server, and that wallet and chain are a `payTo` the 402 offers; `fail` when the binding names another wallet or another server; `warn` when the registry cannot be read or the signature is not verified; `info` when the entry declares none. The line names the registry version and `sequence` it read. A pass means the wallet signed the binding. It does not prove control of the server or the deployment. Contract wallets (ERC-1271) are not checked yet and report `warn`. The check cannot find the registry entry from a URL, so the caller names it. `verifyPayeeBinding`, `payeeBindingDigest` and `payeeBindingItem` are exported. The format is imokokok's, from ACP discussion #317, with Reggiebro's scope note; the test uses the synthetic vector posted there.
 
@@ -298,6 +307,10 @@ Each package in this repo (Node reference server, Cloudflare Worker, Python SDK)
 ## MCP server (`mcp`)
 
 ### Unreleased
+
+### 0.6.2 — 2026-11-25
+- `server.json` gains `title` ("INAM Protocol") and `icons` (512 px PNG and SVG), so registries and clients that show them have something to show. No change to the tools.
+- Depends on `inamprotocol` ^0.25.0.
 
 ### 0.6.1 — 2026-11-17
 - Tool descriptions say when to use each tool (stdio and hosted `/mcp`): each of the six read tools opens with "Use before/when/to …", and `inam_check` explains that a URL with no x402 paywall returns `fail` "Not an x402 paywall". No schema or behaviour change.
@@ -387,6 +400,15 @@ Each package in this repo (Node reference server, Cloudflare Worker, Python SDK)
 - Verified with a real `npm pack` + clean-room install (fresh throwaway project, no workspace/dev context) confirming `InamClient`, `generateKeypair`, and `canonicalize` all work from the published tarball.
 
 ## Node reference server & Cloudflare Worker
+
+### Unreleased (Worker) — 2026-12-14
+- **A non-performance report from a poster with no history weighs nothing (Node and Worker).** SPEC §3.3 has always said so; the code gave such a poster the neutral prior, 0.25, so freshly registered keys could lower a worker's score. The report is still recorded, counted in `components.nonPerformanceReports` and flagged. Scores of workers reported only by such posters rise back. Issue #190.
+- **Discovery documents agree with the live 402.** `/.well-known/x402` now carries `accepts` with the terms every paid route shares (scheme, network, asset, payTo; amounts stay per route in `/openapi.json` and the 402), and lists `/v1/x402/report/<X402_INAM_ID>` next to the check route when a seller ID is set, so the manifest and `/openapi.json` name the same two routes. `/openapi.json` says that an unpaid request to `/v1/x402/check` gets 402 even without `target`, and that a paid one without `target` gets 400 and is not charged. Notes 1 to 3 of the same report.
+- **The paid x402 routes can name their INAM ID.** With `X402_INAM_ID` set, the 402 of `/v1/x402/check` and `/v1/x402/report/:id` carries `extensions.inam` next to `bazaar` (SPEC.md §11.2), so a client composed with the SDK's own gate no longer refuses our routes for naming no ID. The ID must have proved control of `X402_PAY_TO`. Unset = unchanged. Reported by Ryan Gillespie (Optitransfer), who ran [x402-conformance](https://github.com/atsp-protocol/x402-conformance) and his own cases against 0.25.0.
+
+### Worker — 2026-11-25
+- **Payment discovery documents.** `GET /openapi.json` on the API host lists the check routes with `x-payment-info` (fixed USD price, protocol `x402`) on the paid ones, in the shape x402scan and AgentCash read. `GET /.well-known/x402` lists the paid check URL for x402scan's compatibility path; it answers 404 where the registry sells nothing. Both only point at the live 402, which stays the authority. The paths `/.well-known/mpp` and `/.well-known/payment-manifest` stay 404: no specification defines them.
+- **A bare `GET /v1/x402/check` answers 402, not 400.** Indexers probe the route without parameters and read the price from the challenge. A request that carries a payment or an `INAM-Key` and no `target` still gets the usage 400 and is never charged or metered.
 
 ### Unreleased (Worker) — 2026-11-10
 - **MCP usage counts sessions, not `tools/list`.** A session is counted on the request that opens it: `initialize` (`session:init`) or, from 2026-07-28 clients that send no `initialize`, `server/discover` (`session:discover`). This matches how the Cloudflare backfill estimated sessions, so the chart is comparable across the whole range. 2026-11-10 and 2026-11-11 were counted as `tools/list` calls; they stay in the data with `listCounted: true`, are drawn dashed, and are left out of the totals and the client shares. `tools/list` is still recorded as `list` for cross-checking. The README and inamprotocol.org now explain under the chart how each kind of day is counted, how to check it and its limits; `scripts/mcp-usage-from-cloudflare.py` re-derives the estimated days from Cloudflare (a re-run reproduced 2026-11-02 and 2026-11-03 exactly).
@@ -599,6 +621,12 @@ Each package in this repo (Node reference server, Cloudflare Worker, Python SDK)
 - Initial reference implementation: `did:key` identity, content-addressed Execution Receipts (draft → countersign → finalized → disputed), sybil-resistance-informed reputation engine, `InamClient` SDK, Cloudflare Workers deployment (D1 + KV).
 
 ## Python SDK (`sdk-python`)
+
+### 0.15.2 — 2026-12-15
+- **`counterparty_context` and `x402_policy_input` deny a record with no `evidenceLevel` or no `trustScore`** where they raised `KeyError` before. The missing field is left out of the policy input, so `policy_input_hash` equals the TypeScript SDK's for the same record. Nothing could be paid either way. Reported by Ryan Gillespie (Optitransfer) from a rerun of his [x402-conformance](https://github.com/atsp-protocol/x402-conformance) cases against 0.15.1.
+
+### 0.15.1 — 2026-12-14
+- **`policy_failure` returns a reason for a record it cannot rank** (no or unknown `evidenceLevel`, no or non-numeric `trustScore`, unknown `min_evidence`) with the TypeScript SDK's strings, where it raised `KeyError`/`TypeError` before. It never allowed such a record.
 
 ### 0.15.0 — 2026-11-09
 - **Breaking: `accept_work(receipt, expected)` requires `expected["outputHash"]`**, same as sdk-js 0.24.0. With no expected hash, or a draft with no `result.outputHash`, it raises the new `NotCompared` (a `ValueError` subclass, exported from `inamprotocol`). A value that differs still raises plain `ValueError`.

@@ -268,7 +268,9 @@ export async function computeReputation(env: Env, agentId: string): Promise<Repu
   const nonPerformanceReports = (await Promise.all(lineage.map((id) => listNonPerformanceAgainst(env, id)))).flat();
   const reportingPosters = new Set(nonPerformanceReports.map((j) => headOf(j.postedBy, succ)));
   for (const posterId of reportingPosters) {
-    let weight = await cachedBaseTrust(posterId);
+    // A poster with no finalized receipt that counts toward reputation has no trust of its own to lend (§3.3):
+    // its report is recorded and flagged but weighs nothing. baseTrust alone would give it the neutral prior, 0.25.
+    let weight = (await lineageReceipts(env, lineageOf(posterId, succ))).some(countsTowardReputation) ? await cachedBaseTrust(posterId) : 0;
     if (!Number.isFinite(weight)) weight = 0;
     weightSum += weight;
     asProviderWeightSum += weight;
