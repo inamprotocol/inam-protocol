@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
 import { keccak_256 } from "@noble/hashes/sha3";
-import { sha256Hex, type ReceiptContentInput } from "../../sdk-js/src/index.js";
+import { canonicalize, recoverWalletKey, sha256Hex, type ReceiptContentInput } from "../../sdk-js/src/index.js";
+import { ethAddressFromUncompressedPublicKey } from "../../sdk-js/src/crypto/secp256k1.js";
 
 /** Turns a finished AgentKoin escrow job into the content of an INAM Execution Receipt, for the job's two
  * parties to sign: the provider as worker, the client as requester (x402-foundation/x402#2887).
@@ -15,8 +16,11 @@ import { sha256Hex, type ReceiptContentInput } from "../../sdk-js/src/index.js";
  * The escrow knows wallets, a receipt names INAM IDs. `wallets` is returned so each signer can be matched to
  * the wallet its INAM ID has linked (SPEC §11.1) before anyone countersigns.
  *
- * ponytail: trusts the proof JSON as given. Before relying on it for money, check its EIP-191 signature or read
- * the escrow through an RPC you choose.
+ * Pass `signer` to have the proof's EIP-191 signature checked against an address you already hold for AgentKoin's
+ * proof key. The address inside the proof is not evidence: whoever rewrites the proof rewrites it too.
+ *
+ * ponytail: with a signer the proof is what AgentKoin's server signed, which is still that server's account of the
+ * chain. Before relying on it for money, read the escrow through an RPC you choose.
  *
  *   npx tsx examples/agentkoin/adapter.ts     # self-check on the recorded proof of testnet job 42 */
 
@@ -26,6 +30,7 @@ export interface AgentKoinProof {
   jobId: string;
   job: { state: string; outcome: string; client: string; provider: string; evaluator: string; amount: string; payoutBps: number; submittedAt: number; specHash: string; deliverableHash: string };
   txs: { verdict: { hash: string } | null };
+  signature?: { scheme: string; canonicalization: string; digest: string; signedDigest: string; value: string };
 }
 
 const OUTCOME = { Complete: "success", Partial: "partial", Reject: "failed" } as const;
@@ -39,8 +44,19 @@ function matchOnChain(what: string, bytes: Uint8Array, onChain: string) {
   throw new Error(`${what}: the bytes given do not hash to the on-chain ${onChain} under sha256 or keccak256`);
 }
 
-export function receiptInputFromAgentKoin(proof: AgentKoinProof, bytes: { spec: Uint8Array; deliverable: Uint8Array }, capability = "agentkoin.job") {
+/** The address that signed this proof: personal_sign over keccak256 of the RFC 8785 form of the proof without
+ * `signature`. Throws when the proof is unsigned, uses another scheme, or was changed after signing. */
+export function proofSigner(proof: AgentKoinProof): string {
+  const { signature: sig, ...body } = proof;
+  if (sig?.scheme !== "eip191" || sig.canonicalization !== "RFC8785" || sig.digest !== "keccak256") throw new Error(`job ${proof.jobId}: no eip191/RFC8785/keccak256 signature on the proof`);
+  const digest = keccak_256(new TextEncoder().encode(canonicalize(body)));
+  if (`0x${hex(digest)}` !== sig.signedDigest.toLowerCase()) throw new Error(`job ${proof.jobId}: the proof does not hash to its signedDigest, so it was changed after signing`);
+  return ethAddressFromUncompressedPublicKey(recoverWalletKey(digest, sig.value));
+}
+
+export function receiptInputFromAgentKoin(proof: AgentKoinProof, bytes: { spec: Uint8Array; deliverable: Uint8Array }, capability = "agentkoin.job", signer?: string) {
   const { job } = proof;
+  if (signer && proofSigner(proof).toLowerCase() !== signer.toLowerCase()) throw new Error(`job ${proof.jobId}: the proof is not signed by ${signer}`);
   const outcome = OUTCOME[job.outcome as keyof typeof OUTCOME];
   if (job.state !== "Completed" || !outcome || !proof.txs.verdict) throw new Error(`job ${proof.jobId} has no final verdict (state ${job.state}, outcome ${job.outcome})`);
   const hashedWith = { spec: matchOnChain("spec", bytes.spec, job.specHash), deliverable: matchOnChain("deliverable", bytes.deliverable, job.deliverableHash) };
@@ -86,6 +102,14 @@ export async function selfCheck() {
   assert.throws(() => receiptInputFromAgentKoin(proof, { spec, deliverable: utf8("something else") }), /do not hash to the on-chain/);
   assert.throws(() => receiptInputFromAgentKoin({ ...proof, job: { ...proof.job, state: "Expired" } }, { spec, deliverable }), /no final verdict/);
   assert.equal(receiptInputFromAgentKoin({ ...proof, job: { ...proof.job, outcome: "Partial", payoutBps: 2500 } }, { spec, deliverable }).input.settlement?.amount, "0.025000");
+  // The recorded proof carries AgentKoin's signature. The signer below is the testnet proof key as served on 2026-12-17.
+  const SIGNER = "0xf1b27b5Bd659D9Bfb4835777E64B8F8e5C3eCf68";
+  assert.equal(proofSigner(proof), SIGNER.toLowerCase());
+  assert.deepEqual(receiptInputFromAgentKoin(proof, { spec, deliverable }, "agentkoin.job", SIGNER).input, input);
+  assert.throws(() => receiptInputFromAgentKoin(proof, { spec, deliverable }, "agentkoin.job", wallets.evaluator), /not signed by/);
+  // One changed member, here the payout, no longer matches what was signed.
+  assert.throws(() => receiptInputFromAgentKoin({ ...proof, job: { ...proof.job, payoutBps: 1 } }, { spec, deliverable }, "agentkoin.job", SIGNER), /changed after signing/);
+  assert.throws(() => proofSigner({ ...proof, signature: undefined }), /no eip191/);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
