@@ -309,7 +309,10 @@ export function computeReputation(agentId: string): ReputationResult {
   const confidence = weightSum > 0 ? weightSum / (weightSum + CONFIDENCE_SATURATION) : 0;
   const stakeComponent = clamp(Math.sqrt(record.stakeUsd) / Math.sqrt(STAKE_NORMALIZATION_USD), 0, 1);
 
-  const trustScore = clamp(20 * stakeComponent + 70 * successRate * confidence + 10 * confidence, 0, 100);
+  // The last term counts successful weight only (issue #205): with all weight in it, a failure or a report raised
+  // the score of an agent whose successful evidence weighed less than 5/7. Equal to `confidence` with no negative evidence.
+  const positiveConfidence = weightedSuccessSum > 0 ? weightedSuccessSum / (weightedSuccessSum + CONFIDENCE_SATURATION) : 0;
+  const trustScore = clamp(20 * stakeComponent + 70 * successRate * confidence + 10 * positiveConfidence, 0, 100);
 
   const aggVolume = roundVolumes(volumeByCurrency);
   const providerVolume = roundVolumes(asProviderVolumeByCurrency);

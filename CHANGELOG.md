@@ -4,6 +4,9 @@ Each package in this repo (Node reference server, Cloudflare Worker, Python SDK)
 
 ## Protocol specification (`SPEC.md`)
 
+### v0.47 (Draft) — 2026-12-21
+- **Negative evidence never raises a `trustScore` (§5.2).** The last term of the reference formula counts successful weight only: `10·P/(P+5)` in place of `10·W/(W+5)`. Before, a failed outcome or a weighing non-performance report raised the score of an agent whose successful evidence weighed less than 5/7 (5.5 to 5.9 in the reference implementation). Scores with no negative evidence are unchanged; on 2026-12-17 that was all 29 agents on the public registry. Both runtimes, no wire change, no D1 migration. Issue #205.
+
 ### v0.46 (Draft) — 2026-12-17
 - **The paid check signs its answer (§6).** `GET /x402/check` returns the free check's verdict and lines plus `type: "inam.check.v1"` and an `attestation` (`signer`, `alg`, `signature`): an Ed25519 signature by the registry's hosted-agent key over the canonical body without `attestation`. A payer can keep the report as evidence of what it relied on. Payment changes no verdict and no score; the free `GET /check` is unchanged. A free-tier call with an `INAM-Key` is signed too. `sdk-js` exports `verifyCheckAttestation`. A registry without a hosted-agent key returns the body unsigned, as before. Comment period: issue #191.
 
