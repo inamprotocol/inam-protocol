@@ -398,6 +398,12 @@ Each package in this repo (Node reference server, Cloudflare Worker, Python SDK)
 
 ## Node reference server & Cloudflare Worker
 
+### Unreleased (Worker) — 2026-12-17
+- **A `HEAD` on a paid route is never charged.** Hono hands a `HEAD` to the `GET` route, so a `HEAD` that carried a payment was verified, settled and answered 200 with no body. It now gets the 402, and a `HEAD` with an `INAM-Key` spends no free-tier call. Found by Ryan Gillespie (Optitransfer) in a Base Sepolia run of this Worker with [x402-conformance](https://github.com/atsp-protocol/x402-conformance).
+- **A payment whose payload names another resource is refused.** `resource` is optional in an x402 v2 payload; when it is present and its `url` is not the requested URL, the answer is a 402 with `payment was signed for another resource`, before the facilitator is called. A payload with no `resource` is handled as before. From the same run.
+- **`/.well-known/x402` names the repository** (`"repository": "github.com/inamprotocol/inam-protocol"`), which x402-conformance's url mode reads before it sends anything else. The CI pin of the suite moves from 1.7.0 to 1.7.2.
+- **`GET /a2a` answers 405 with `Allow: POST`** and names the agent card, where it answered 404. Indexers probe the card's `url` with GET.
+
 ### Unreleased (Worker) — 2026-12-14
 - **A non-performance report from a poster with no history weighs nothing (Node and Worker).** SPEC §3.3 has always said so; the code gave such a poster the neutral prior, 0.25, so freshly registered keys could lower a worker's score. The report is still recorded, counted in `components.nonPerformanceReports` and flagged. Scores of workers reported only by such posters rise back. Issue #190.
 - **Discovery documents agree with the live 402.** `/.well-known/x402` now carries `accepts` with the terms every paid route shares (scheme, network, asset, payTo; amounts stay per route in `/openapi.json` and the 402), and lists `/v1/x402/report/<X402_INAM_ID>` next to the check route when a seller ID is set, so the manifest and `/openapi.json` name the same two routes. `/openapi.json` says that an unpaid request to `/v1/x402/check` gets 402 even without `target`, and that a paid one without `target` gets 400 and is not charged. Notes 1 to 3 of the same report.
