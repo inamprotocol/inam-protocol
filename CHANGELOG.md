@@ -232,7 +232,9 @@ Each package in this repo (Node reference server, Cloudflare Worker, Python SDK)
 
 ## TypeScript/JavaScript SDK (`sdk-js`)
 
-### Unreleased
+### 0.25.2 — 2026-12-17
+- **`verifyCheckAttestation(report)`** checks the signature on a paid check's answer (`GET /v1/x402/check`, SPEC v0.46): true when `attestation.signature` is the signer's Ed25519 signature over the canonical form of the report without `attestation`. It proves the signer issued those bytes; whether to trust `attestation.signer` is the caller's decision. Type `AttestedCheckReport` is exported.
+- **Receipt types carry the on-chain settlement members** of SPEC v0.45: `settlement.method`, `network`, `transaction` and `authorizationCommitment` in `ReceiptContentInput` and `ExecutionReceipt`, and `draftReceiptSchema` accepts them and refuses an unknown member inside a signed part.
 - `recoverWalletKey(message, signature)` also takes the message as bytes (a 32-byte digest signed with `personal_sign`), not only as text. Used by `examples/agentkoin/adapter.ts` to check the signature on an AgentKoin job proof.
 
 ### 0.25.1 — 2026-12-14
