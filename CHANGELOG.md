@@ -232,6 +232,9 @@ Each package in this repo (Node reference server, Cloudflare Worker, Python SDK)
 
 ## TypeScript/JavaScript SDK (`sdk-js`)
 
+### Unreleased
+- `recoverWalletKey(message, signature)` also takes the message as bytes (a 32-byte digest signed with `personal_sign`), not only as text. Used by `examples/agentkoin/adapter.ts` to check the signature on an AgentKoin job proof.
+
 ### 0.25.1 — 2026-12-14
 - **Security: the x402 gate and the trust checks fail closed on a reputation record they cannot rank.** `policyFailure` compared against `undefined` when the record had no `evidenceLevel`, a level outside the three ranked ones, or no `trustScore`, so the comparison was false and `withInamX402Gate`, `decideX402`, the A2A check and `checkTrust` let the payee through. Such a record, and a policy naming an unknown `minEvidence` or a non-numeric `minTrustScore`, now meets no minimum. The public registry always sends both fields, so this needed a registry that drops a field or adds a level. Reported by Ryan Gillespie (Optitransfer), who ran [x402-conformance](https://github.com/atsp-protocol/x402-conformance) and his own cases against 0.25.0.
 - **Malformed input is refused with `X402PaymentBlocked`, not a `TypeError`:** an offer with no `payTo`, a registry record with no `linked`, a `PAYMENT-REQUIRED` header that decodes to `null`.
@@ -400,6 +403,12 @@ Each package in this repo (Node reference server, Cloudflare Worker, Python SDK)
 - Verified with a real `npm pack` + clean-room install (fresh throwaway project, no workspace/dev context) confirming `InamClient`, `generateKeypair`, and `canonicalize` all work from the published tarball.
 
 ## Node reference server & Cloudflare Worker
+
+### Unreleased (Worker) — 2026-12-17
+- **A `HEAD` on a paid route is never charged.** Hono hands a `HEAD` to the `GET` route, so a `HEAD` that carried a payment was verified, settled and answered 200 with no body. It now gets the 402, and a `HEAD` with an `INAM-Key` spends no free-tier call. Found by Ryan Gillespie (Optitransfer) in a Base Sepolia run of this Worker with [x402-conformance](https://github.com/atsp-protocol/x402-conformance).
+- **A payment whose payload names another resource is refused.** `resource` is optional in an x402 v2 payload; when it is present and its `url` is not the requested URL, the answer is a 402 with `payment was signed for another resource`, before the facilitator is called. A payload with no `resource` is handled as before. From the same run.
+- **`/.well-known/x402` names the repository** (`"repository": "github.com/inamprotocol/inam-protocol"`), which x402-conformance's url mode reads before it sends anything else. The CI pin of the suite moves from 1.7.0 to 1.7.2.
+- **`GET /a2a` answers 405 with `Allow: POST`** and names the agent card, where it answered 404. Indexers probe the card's `url` with GET.
 
 ### Unreleased (Worker) — 2026-12-14
 - **A non-performance report from a poster with no history weighs nothing (Node and Worker).** SPEC §3.3 has always said so; the code gave such a poster the neutral prior, 0.25, so freshly registered keys could lower a worker's score. The report is still recorded, counted in `components.nonPerformanceReports` and flagged. Scores of workers reported only by such posters rise back. Issue #190.

@@ -2769,6 +2769,14 @@ describe("hosted MCP endpoint (POST /mcp)", () => {
     expect(res.json.result.instructions).toContain("inam_check");
   });
 
+  it("answers GET /a2a with 405 and a pointer to the agent card", async () => {
+    const ctx = createExecutionContext();
+    const res = await worker.fetch(new Request("http://worker.test/a2a", { headers: { "cf-connecting-ip": crypto.randomUUID() } }), env, ctx);
+    await waitOnExecutionContext(ctx);
+    expect([res.status, res.headers.get("allow")]).toEqual([405, "POST, OPTIONS"]);
+    expect(((await res.json()) as any).error.message).toContain("/.well-known/agent-card.json");
+  });
+
   it("answers GET and DELETE with 405 instead of opening a stream that never ends", async () => {
     for (const method of ["GET", "DELETE"]) {
       const ctx = createExecutionContext();
@@ -3339,6 +3347,34 @@ describe("paid x402 report (x402Report.ts)", () => {
       globalThis.fetch = realFetch;
     }
   });
+
+  // Reported by Ryan Gillespie (x402-conformance) from a Base Sepolia run of this Worker.
+  it("never verifies or settles a HEAD, or a payment whose payload names another resource", async () => {
+    const kp = generateKeypair();
+    await call("POST", "/v1/agents", { keypair: kp, idempotencyKey: `x402head:${kp.did}`, body: { capabilities: ["x"] } });
+    const path = `/v1/x402/report/${kp.did}`;
+    const pay = (resource?: string) => ({ "payment-signature": btoa(JSON.stringify({ x402Version: 2, payload: {}, ...(resource ? { resource: { url: resource } } : {}) })) });
+    const calls: string[] = [];
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      calls.push(String(input));
+      return Response.json(String(input).endsWith("/verify") ? { isValid: true } : { success: true, transaction: "0x1" });
+    }) as typeof fetch;
+    try {
+      const ctx = createExecutionContext();
+      const head = await worker.fetch(new Request(`http://worker.test${path}`, { method: "HEAD", headers: { "cf-connecting-ip": crypto.randomUUID(), ...pay() } }), enabled, ctx);
+      await waitOnExecutionContext(ctx);
+      expect(head.status).toBe(402);
+      const other = await get(path, enabled, pay(`http://worker.test/v1/x402/report/${generateKeypair().did}`));
+      expect(other.status).toBe(402);
+      expect(decode(other.headers.get("payment-required")).error).toBe("payment was signed for another resource");
+      expect(calls).toEqual([]);
+      expect((await get(path, enabled, pay(`http://worker.test${path}`))).status).toBe(200);
+      expect(calls).toHaveLength(2);
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+  });
 });
 
 describe("paid x402 check (GET /v1/x402/check)", () => {
@@ -3401,7 +3437,7 @@ describe("paid x402 check (GET /v1/x402/check)", () => {
     // The manifest states the terms the live 402 offers (amount aside), and lists the report route once a seller ID is set.
     const live = JSON.parse(atob((await get("/v1/x402/check", enabled)).headers.get("payment-required")!)).accepts[0];
     const terms = { scheme: live.scheme, network: live.network, asset: live.asset, payTo: live.payTo };
-    expect(await (await get("/.well-known/x402", enabled)).json()).toEqual({ version: 1, resources: ["http://worker.test/v1/x402/check"], accepts: [terms] });
+    expect(await (await get("/.well-known/x402", enabled)).json()).toEqual({ version: 1, repository: "github.com/inamprotocol/inam-protocol", resources: ["http://worker.test/v1/x402/check"], accepts: [terms] });
     const seller = generateKeypair();
     await call("POST", "/v1/agents", { keypair: seller, idempotencyKey: `x402seller:${seller.did}`, body: { capabilities: ["x"] } });
     const named = { ...enabled, X402_INAM_ID: seller.did } as typeof env;
