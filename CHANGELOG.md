@@ -229,6 +229,9 @@ Each package in this repo (Node reference server, Cloudflare Worker, Python SDK)
 
 ## TypeScript/JavaScript SDK (`sdk-js`)
 
+### Unreleased
+- `recoverWalletKey(message, signature)` also takes the message as bytes (a 32-byte digest signed with `personal_sign`), not only as text. Used by `examples/agentkoin/adapter.ts` to check the signature on an AgentKoin job proof.
+
 ### 0.25.1 — 2026-12-14
 - **Security: the x402 gate and the trust checks fail closed on a reputation record they cannot rank.** `policyFailure` compared against `undefined` when the record had no `evidenceLevel`, a level outside the three ranked ones, or no `trustScore`, so the comparison was false and `withInamX402Gate`, `decideX402`, the A2A check and `checkTrust` let the payee through. Such a record, and a policy naming an unknown `minEvidence` or a non-numeric `minTrustScore`, now meets no minimum. The public registry always sends both fields, so this needed a registry that drops a field or adds a level. Reported by Ryan Gillespie (Optitransfer), who ran [x402-conformance](https://github.com/atsp-protocol/x402-conformance) and his own cases against 0.25.0.
 - **Malformed input is refused with `X402PaymentBlocked`, not a `TypeError`:** an offer with no `payTo`, a registry record with no `linked`, a `PAYMENT-REQUIRED` header that decodes to `null`.
