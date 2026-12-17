@@ -11,12 +11,13 @@ import { ethAddressFromUncompressedPublicKey, ethPersonalSignDigest } from "./cr
 
 export const introMessage = (did: string) => `INAM: link this wallet to ${did}`;
 
-/** Recovers the uncompressed public key from a 65-byte wallet signature (r||s||v) over a personal_sign message. */
-export function recoverWalletKey(message: string, signatureHex: string): Uint8Array {
+/** Recovers the uncompressed public key from a 65-byte wallet signature (r||s||v) over a personal_sign message
+ * (text, or raw bytes such as a 32-byte digest). */
+export function recoverWalletKey(message: string | Uint8Array, signatureHex: string): Uint8Array {
   const sig = fromHex(signatureHex.replace(/^0x/, ""));
   if (sig.length !== 65) throw new Error("expected a 65-byte wallet signature");
   const recovered = Uint8Array.of(sig[64] >= 27 ? sig[64] - 27 : sig[64], ...sig.slice(0, 64));
-  const compressed = secp256k1.recoverPublicKey(recovered, ethPersonalSignDigest(new TextEncoder().encode(message)), { prehash: false });
+  const compressed = secp256k1.recoverPublicKey(recovered, ethPersonalSignDigest(typeof message === "string" ? new TextEncoder().encode(message) : message), { prehash: false });
   return secp256k1.Point.fromBytes(compressed).toBytes(false);
 }
 

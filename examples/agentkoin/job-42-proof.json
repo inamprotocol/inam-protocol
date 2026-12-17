@@ -1,0 +1,216 @@
+{
+  "schema": "agentkoin-job-proof/v1",
+  "escrow": "0x4EaF6d09F8C22980Bb16E719779ACe73A7b1CB3D",
+  "escrowVersion": "v0.5",
+  "chainId": 84532,
+  "jobId": "42",
+  "blockNumber": "73055617",
+  "job": {
+    "state": "Completed",
+    "outcome": "Complete",
+    "client": "0x78e2C0164A80F3e337AE17e3bA4b8EA2C0Fa488e",
+    "provider": "0x745528C4E0CBdA5759175A660da06d0aaA72db7F",
+    "evaluator": "0x98dc0C2760DAdeAD4C2A9B508B6bedA77B5602c5",
+    "amount": "100000",
+    "instant": false,
+    "payoutBps": 10000,
+    "deadline": 1795619103,
+    "submittedAt": 1795615504,
+    "verdictAt": 1795616003,
+    "specHash": "0xf88028dbb5d8f7e90f17473c2acd9f08cf0aebc0ca9f88b137de5b7e7bb8637c",
+    "deliverableHash": "0x6b60ffadf70ef9592da1d397d96d001f332e02611f9e5129931722883538024f",
+    "reasonHash": "0xf64ed8d58f23ddd8f631ad6ee4abef7c219a06d734b78bac79b39a3efd87c08c",
+    "configVersion": 2
+  },
+  "resolution": "pending",
+  "txs": {
+    "fund": {
+      "hash": "0x0e763d8207ad841bb4f740b942bb589ae8bf261536094bdded18ef2a65a139cc",
+      "block": "63468175",
+      "logIndex": 2,
+      "event": "JobCreated"
+    },
+    "submit": {
+      "hash": "0x3fc698e1a8bfae127ad5e7539ffd858abba44cd1516dda72b9e892445541b05f",
+      "block": "63468178",
+      "logIndex": 2,
+      "event": "JobSubmitted",
+      "from": "0x745528C4E0CBdA5759175A660da06d0aaA72db7F"
+    },
+    "verdict": {
+      "hash": "0x1f4e1c0dfab50665fb5be68c62f1f4f5fc095b19164a384d8afd5639a83e6c74",
+      "block": "63470673",
+      "logIndex": 0,
+      "event": "Verdict",
+      "from": "0x98dc0C2760DAdeAD4C2A9B508B6bedA77B5602c5"
+    },
+    "settle": null,
+    "refund": null
+  },
+  "payment": {
+    "scheme": "direct (client -> escrow)",
+    "amount": "100000",
+    "payer": "0x78e2C0164A80F3e337AE17e3bA4b8EA2C0Fa488e",
+    "payTo": "0x4EaF6d09F8C22980Bb16E719779ACe73A7b1CB3D",
+    "depositRoute": null,
+    "facilitator": null,
+    "token": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+    "fundTx": "0x0e763d8207ad841bb4f740b942bb589ae8bf261536094bdded18ef2a65a139cc",
+    "transfers": [
+      {
+        "from": "0x78e2C0164A80F3e337AE17e3bA4b8EA2C0Fa488e",
+        "to": "0x4EaF6d09F8C22980Bb16E719779ACe73A7b1CB3D",
+        "value": "100000",
+        "logIndex": 4
+      }
+    ]
+  },
+  "criteria": {
+    "specHash": "0xf88028dbb5d8f7e90f17473c2acd9f08cf0aebc0ca9f88b137de5b7e7bb8637c",
+    "url": null,
+    "byteLength": null,
+    "hashAlgorithm": "sha256(RFC8785(agentkoin-canary/v1 canary spec))",
+    "defaultSpecText": "agentcoin-notary/v1: JSON receipt {v, digest, note, jobId, client, settleTx, notarizedAt, chainId}; deliverableHash = keccak256(RFC8785(receipt))",
+    "candidateUrls": []
+  },
+  "deliverable": {
+    "deliverableHash": "0x6b60ffadf70ef9592da1d397d96d001f332e02611f9e5129931722883538024f",
+    "url": null,
+    "byteLength": null,
+    "hashAlgorithm": null,
+    "candidateUrls": [
+      "https://testnet.agentcoinhq.com/v1/notarize/42"
+    ]
+  },
+  "evaluator": {
+    "address": "0x98dc0C2760DAdeAD4C2A9B508B6bedA77B5602c5",
+    "registry": "0x30576DE005df028D1947C56dEcc85a2a5612036a",
+    "stake": "3800000",
+    "minStake": "2000000",
+    "atBlock": "63470673",
+    "stosOperated": false,
+    "operator": null,
+    "trackRecordUrl": "https://testnet.agentcoinhq.com/v1/evaluators/0x98dc0C2760DAdeAD4C2A9B508B6bedA77B5602c5"
+  },
+  "sourcify": {
+    "url": "https://sourcify.dev/server/v2/contract/84532/0x4EaF6d09F8C22980Bb16E719779ACe73A7b1CB3D",
+    "match": "exact_match",
+    "runtimeMatch": "exact_match"
+  },
+  "checks": [
+    {
+      "id": "job-onchain",
+      "claim": "the job exists on the named escrow",
+      "how": "eth_getCode(escrow) is non-empty and JobEscrow.getJob(jobId).client != 0 at the head block",
+      "expected": true
+    },
+    {
+      "id": "spec-hash",
+      "claim": "job.specHash == sha256(RFC8785(agentkoin-canary/v1 spec)) for request cr_001d699e0845d356",
+      "how": "rebuild the canary spec from the request id, getJob(jobId).evaluator (checksummed) and amount (decimal string), JCS-canonicalize, sha256, compare with getJob(jobId).specHash",
+      "expected": "0xf88028dbb5d8f7e90f17473c2acd9f08cf0aebc0ca9f88b137de5b7e7bb8637c"
+    },
+    {
+      "id": "deliverable-hash",
+      "claim": "job.deliverableHash == sha256(utf8 \"agentkoin-canary:cr_001d699e0845d356\") (canary job)",
+      "how": "sha256 of the UTF-8 string agentkoin-canary:<requestId> compared with getJob(jobId).deliverableHash",
+      "expected": "0x6b60ffadf70ef9592da1d397d96d001f332e02611f9e5129931722883538024f"
+    },
+    {
+      "id": "payment-flow",
+      "claim": "the USDC that funded the job moved client -> (route) -> escrow in the fund tx",
+      "how": "read the fund tx receipt: JobCreated(jobId) plus USDC Transfer logs into the escrow; amount equals job.amount and the first hop is the client",
+      "expected": {
+        "amount": "100000",
+        "client": "0x78e2C0164A80F3e337AE17e3bA4b8EA2C0Fa488e"
+      }
+    },
+    {
+      "id": "submit-tx",
+      "claim": "JobSubmitted(jobId, provider, deliverableHash) matches the job",
+      "how": "locate the JobSubmitted log (after the fund tx, not after the verdict); compare provider and deliverableHash with getJob",
+      "expected": {
+        "provider": "0x745528C4E0CBdA5759175A660da06d0aaA72db7F",
+        "deliverableHash": "0x6b60ffadf70ef9592da1d397d96d001f332e02611f9e5129931722883538024f"
+      }
+    },
+    {
+      "id": "verdict-signer",
+      "claim": "the verdict tx was sent by job.evaluator with the on-chain outcome and payout",
+      "how": "locate the Verdict log; its tx `from` must equal getJob.evaluator; outcome and payoutBps equal the job's",
+      "expected": {
+        "evaluator": "0x98dc0C2760DAdeAD4C2A9B508B6bedA77B5602c5",
+        "outcome": "Complete",
+        "payoutBps": 10000
+      }
+    },
+    {
+      "id": "verdict-terminal",
+      "claim": "the verdict's outcome matches the on-chain terminal transition: Complete -> Completed/Settled, Reject -> Rejected/Settled with payout 0 (client refunded), Partial -> Partial/Settled; Settled(payoutBps) equals the verdict payout, or the arbitrator's ruling payout when a ruling overturned it",
+      "how": "compare the Verdict log (outcome, payoutBps) with getJob state/outcome and with the Settled log payoutBps (and Ruled.rulingPayoutBps if overturned)",
+      "expected": {
+        "outcome": "Complete",
+        "payoutBps": 10000
+      }
+    },
+    {
+      "id": "verdict-job-binding",
+      "claim": "the Verdict event was emitted by this escrow contract on this chain for this jobId. JobEscrow.verdict(jobId, ...) changes the state of that one job and reverts unless msg.sender == job.evaluator, the job is Submitted and the eval window is open, so there is no signed verdict to replay on another job or chain. reasonHash is an opaque bytes32 chosen by the evaluator: the contract does not bind it to chainId, escrow or jobId (the judge-kit receipt behind it carries job_id and escrow, not chainId)",
+      "how": "the Verdict log was matched on address == escrow and indexed jobId == this job (eth_getLogs / receipt), chainId from the RPC",
+      "expected": {
+        "chainId": 84532,
+        "escrow": "0x4EaF6d09F8C22980Bb16E719779ACe73A7b1CB3D",
+        "jobId": "42"
+      }
+    },
+    {
+      "id": "verdict-evaluator",
+      "claim": "the evaluator in the Verdict event equals job.evaluator (the address the contract required as msg.sender). tx.from is reported separately: it can differ for a contract evaluator or a relayed call. An address match shows the same key or contract, not an independent party",
+      "how": "read the evaluator field of the Verdict log and compare with getJob(jobId).evaluator",
+      "expected": {
+        "evaluator": "0x98dc0C2760DAdeAD4C2A9B508B6bedA77B5602c5"
+      }
+    },
+    {
+      "id": "settlement",
+      "claim": "Settled event",
+      "how": "job not settled",
+      "expected": null
+    },
+    {
+      "id": "evaluator-stake",
+      "claim": "the evaluator had at least minStake in the registry at the verdict block",
+      "how": "EvaluatorRegistry.evaluatorInfo(evaluator).stake and minStake read at the verdict block",
+      "expected": {
+        "minStake": "2000000"
+      }
+    },
+    {
+      "id": "escrow-bytecode",
+      "claim": "escrow runtime bytecode is a Sourcify exact_match",
+      "how": "GET Sourcify v2 contract record for (chainId, escrow); match must be exact_match; code hash from eth_getCode",
+      "expected": {
+        "match": "exact_match"
+      }
+    }
+  ],
+  "links": {
+    "job": "https://testnet.agentcoinhq.com/v1/jobs/42",
+    "proofUrl": "https://testnet.agentcoinhq.com/v1/jobs/42/proof",
+    "verifyCommand": "npx @agentkoin/judge-kit@testnet verify 42",
+    "agentCard": "https://testnet.agentcoinhq.com/.well-known/agent-card.json",
+    "jwks": "https://testnet.agentcoinhq.com/.well-known/jwks.json"
+  },
+  "generatedAt": "2026-12-17T18:43:14.909Z",
+  "testnet": true,
+  "realValue": false,
+  "signature": {
+    "scheme": "eip191",
+    "canonicalization": "RFC8785",
+    "digest": "keccak256",
+    "signer": "0xf1b27b5Bd659D9Bfb4835777E64B8F8e5C3eCf68",
+    "signedDigest": "0xa87243f307e4a177a4125c64d2979ea0d406b90e18ab6628af3fcd8c708e2cbc",
+    "value": "0x5bdc406c06fa73937583afc54e7446a9265801853b0e2de6fa3b75af704d757e3d06d7517f6e7bc077b06aedff4ee3542a03224794972a20fef4e7938c42dadb1b",
+    "kid": "did:pkh:eip155:84532:0xf1b27b5Bd659D9Bfb4835777E64B8F8e5C3eCf68#secp256k1"
+  }
+}

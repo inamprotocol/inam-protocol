@@ -119,8 +119,8 @@ app.notFound((c) => c.json({ error: { code: "ROUTE_NOT_FOUND", message: `No rout
 
 // SPEC.md and pyproject.toml aren't JSON-importable; scripts/check-versions.mjs
 // fails CI if these two literals drift from them.
-const SPEC_VERSION = "0.44";
-const SDK_PYTHON_VERSION = "0.15.1";
+const SPEC_VERSION = "0.45";
+const SDK_PYTHON_VERSION = "0.15.2";
 app.get("/v1/health", (c) =>
   c.json({
     status: "ok",
@@ -507,6 +507,8 @@ app.all("/mcp", mcpHandler(app));
 
 app.use("/a2a", cors({ origin: "*" }));
 app.post("/a2a", a2aHandler(app));
+// Indexers probe the card's `url` with GET (about 1,200 a week): say what the endpoint is instead of a bare 404.
+app.get("/a2a", (c) => c.json({ error: { code: "METHOD_NOT_ALLOWED", message: "A2A JSON-RPC endpoint: POST only. Agent card: /.well-known/agent-card.json" } }, 405, { allow: "POST, OPTIONS" }));
 app.get("/openapi.json", cors({ origin: "*" }), openApiHandler(SPEC_VERSION));
 app.get("/.well-known/x402", cors({ origin: "*" }), wellKnownX402Handler);
 app.use("/.well-known/agent-card.json", cors({ origin: "*" }));

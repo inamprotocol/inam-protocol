@@ -299,6 +299,46 @@ describe("execution receipt lifecycle", () => {
     expect((json as { error: { code: string } }).error.code).toBe("SELF_DEALING");
   });
 
+  it("stores a receipt for an on-chain payment whole, and names an unknown signed member instead of dropping it (v0.45)", async () => {
+    const requester = generateKeypair();
+    const worker_ = generateKeypair();
+    await call("POST", "/v1/agents", { keypair: requester, idempotencyKey: `reg:${requester.did}`, body: { capabilities: ["job.posting"] } });
+    await call("POST", "/v1/agents", { keypair: worker_, idempotencyKey: `reg:${worker_.did}`, body: { capabilities: ["x"] } });
+    const { canonicalize } = await import("../../sdk-js/src/crypto/canonical.js");
+    const { buildSignableContent } = await import("../../sdk-js/src/core/receiptContent.js");
+    const post = (input: any) => {
+      const content = buildSignableContent(requester.did, worker_.did, input);
+      const signature = toBase64(sign(new TextEncoder().encode(canonicalize({ ...content, dispute: undefined })), worker_.privateKey));
+      return call("POST", "/v1/receipts", { keypair: worker_, idempotencyKey: `receipt:${input.jobId}:${Math.random()}`, body: { ...input, agentAId: requester.did, signature } });
+    };
+    // The settlement of the receipt two independent keys signed in x402-foundation/x402#2887, round 2.
+    const settlement = {
+      paymentRef: "x402:demo", amount: "0.01", currency: "USDC", method: "x402", network: "eip155:84532",
+      transaction: "0xe452baff1d93a5365403336326bd23bc9431e0b201b95fb7ae8033df1a7cf28c",
+      authorizationCommitment: "0x37e6d4e2fbd0bba1ee73278d9ca2b75fc07794862847bcc349195fc37e495f82",
+    };
+    const stored = await post(job({ settlement }));
+    expect(stored.status).toBe(201);
+    const { receiptId } = stored.json as { receiptId: string };
+    const row = await env.DB.prepare("SELECT data FROM receipts WHERE receipt_id = ?").bind(receiptId).first<{ data: string }>();
+    expect(JSON.parse(row!.data).settlement).toEqual(settlement);
+
+    const cases: [string, any][] = [
+      ["outcome", job({ result: { ...job().result, outcome: "success" } })],
+      ["memo", job({ settlement: { ...settlement, memo: "x" } })],
+      ["note", job({ task: { ...job().task, note: "x" } })],
+      ["score", job({ verification: { ...job().verification, score: 1 } })],
+    ];
+    for (const [member, input] of cases) {
+      const res = await post(input);
+      const error = (res.json as { error: { code: string; message: string } }).error;
+      expect([res.status, error.code]).toEqual([400, "VALIDATION_ERROR"]);
+      expect(error.message).toContain(member);
+    }
+    for (const bad of [{ network: "base" }, { transaction: "0x12" }, { authorizationCommitment: "sha256:abc" }, { method: "X 402" }])
+      expect((await post(job({ settlement: { ...settlement, ...bad } }))).status).toBe(400);
+  });
+
   it("goes draft -> finalized only once both signatures verify, then feeds reputation", async () => {
     const requester = generateKeypair();
     const worker_ = generateKeypair();
@@ -2728,6 +2768,14 @@ describe("hosted MCP endpoint (POST /mcp)", () => {
     expect(res.json.result.instructions).toContain("inam_check");
   });
 
+  it("answers GET /a2a with 405 and a pointer to the agent card", async () => {
+    const ctx = createExecutionContext();
+    const res = await worker.fetch(new Request("http://worker.test/a2a", { headers: { "cf-connecting-ip": crypto.randomUUID() } }), env, ctx);
+    await waitOnExecutionContext(ctx);
+    expect([res.status, res.headers.get("allow")]).toEqual([405, "POST, OPTIONS"]);
+    expect(((await res.json()) as any).error.message).toContain("/.well-known/agent-card.json");
+  });
+
   it("answers GET and DELETE with 405 instead of opening a stream that never ends", async () => {
     for (const method of ["GET", "DELETE"]) {
       const ctx = createExecutionContext();
@@ -3298,6 +3346,34 @@ describe("paid x402 report (x402Report.ts)", () => {
       globalThis.fetch = realFetch;
     }
   });
+
+  // Reported by Ryan Gillespie (x402-conformance) from a Base Sepolia run of this Worker.
+  it("never verifies or settles a HEAD, or a payment whose payload names another resource", async () => {
+    const kp = generateKeypair();
+    await call("POST", "/v1/agents", { keypair: kp, idempotencyKey: `x402head:${kp.did}`, body: { capabilities: ["x"] } });
+    const path = `/v1/x402/report/${kp.did}`;
+    const pay = (resource?: string) => ({ "payment-signature": btoa(JSON.stringify({ x402Version: 2, payload: {}, ...(resource ? { resource: { url: resource } } : {}) })) });
+    const calls: string[] = [];
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      calls.push(String(input));
+      return Response.json(String(input).endsWith("/verify") ? { isValid: true } : { success: true, transaction: "0x1" });
+    }) as typeof fetch;
+    try {
+      const ctx = createExecutionContext();
+      const head = await worker.fetch(new Request(`http://worker.test${path}`, { method: "HEAD", headers: { "cf-connecting-ip": crypto.randomUUID(), ...pay() } }), enabled, ctx);
+      await waitOnExecutionContext(ctx);
+      expect(head.status).toBe(402);
+      const other = await get(path, enabled, pay(`http://worker.test/v1/x402/report/${generateKeypair().did}`));
+      expect(other.status).toBe(402);
+      expect(decode(other.headers.get("payment-required")).error).toBe("payment was signed for another resource");
+      expect(calls).toEqual([]);
+      expect((await get(path, enabled, pay(`http://worker.test${path}`))).status).toBe(200);
+      expect(calls).toHaveLength(2);
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+  });
 });
 
 describe("paid x402 check (GET /v1/x402/check)", () => {
@@ -3357,7 +3433,17 @@ describe("paid x402 check (GET /v1/x402/check)", () => {
     expect(doc.paths["/v1/x402/check"].get.responses["402"]).toBeDefined();
     expect(doc.paths["/v1/check"].get["x-payment-info"]).toBeUndefined();
     expect(Object.keys(((await (await get("/openapi.json", env)).json()) as any).paths)).toEqual(["/v1/check"]);
-    expect(await (await get("/.well-known/x402", enabled)).json()).toEqual({ version: 1, resources: ["http://worker.test/v1/x402/check"] });
+    // The manifest states the terms the live 402 offers (amount aside), and lists the report route once a seller ID is set.
+    const live = JSON.parse(atob((await get("/v1/x402/check", enabled)).headers.get("payment-required")!)).accepts[0];
+    const terms = { scheme: live.scheme, network: live.network, asset: live.asset, payTo: live.payTo };
+    expect(await (await get("/.well-known/x402", enabled)).json()).toEqual({ version: 1, repository: "github.com/inamprotocol/inam-protocol", resources: ["http://worker.test/v1/x402/check"], accepts: [terms] });
+    const seller = generateKeypair();
+    await call("POST", "/v1/agents", { keypair: seller, idempotencyKey: `x402seller:${seller.did}`, body: { capabilities: ["x"] } });
+    const named = { ...enabled, X402_INAM_ID: seller.did } as typeof env;
+    const manifest = (await (await get("/.well-known/x402", named)).json()) as { resources: string[] };
+    expect(manifest.resources).toEqual(["http://worker.test/v1/x402/check", `http://worker.test/v1/x402/report/${seller.did}`]);
+    expect((await get(new URL(manifest.resources[1]).pathname, named)).status).toBe(402);
+    expect(doc.paths["/v1/x402/check"].get.responses["402"].description).toMatch(/even without `target`/);
     expect((await get("/.well-known/x402", env)).status).toBe(404);
   });
 

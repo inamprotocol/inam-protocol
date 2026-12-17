@@ -41,10 +41,16 @@ export interface X402Offer {
 
 export type Settlement = { success?: boolean; errorReason?: string; transaction?: string; network?: string; payer?: string };
 
-function paymentRequired(c: Context<AppEnv>, offer: X402Offer, error?: string) {
-  const network = c.env.X402_NETWORK ?? "eip155:8453";
+/** The terms every paid route on this host shares; the amount is per route. Also published in /.well-known/x402. */
+export function x402Terms(env: AppEnv["Bindings"]) {
+  const network = env.X402_NETWORK ?? "eip155:8453";
   const usdc = USDC[network];
   if (!usdc) throw new Error(`X402_NETWORK ${network} has no USDC address configured`);
+  return { scheme: "exact", network, asset: usdc.asset, payTo: env.X402_PAY_TO!, usdcName: usdc.name };
+}
+
+function paymentRequired(c: Context<AppEnv>, offer: X402Offer, error?: string) {
+  const { usdcName, ...terms } = x402Terms(c.env);
   return {
     x402Version: 2,
     ...(error ? { error } : {}),
@@ -57,8 +63,8 @@ function paymentRequired(c: Context<AppEnv>, offer: X402Offer, error?: string) {
       iconUrl: "https://inamprotocol.org/logo-512.png",
     },
     accepts: [{
-      scheme: "exact", network, amount: offer.price, asset: usdc.asset, payTo: c.env.X402_PAY_TO!,
-      maxTimeoutSeconds: 60, extra: { name: usdc.name, version: "2" },
+      scheme: terms.scheme, network: terms.network, amount: offer.price, asset: terms.asset, payTo: terms.payTo,
+      maxTimeoutSeconds: 60, extra: { name: usdcName, version: "2" },
     }],
     // Our own routes name their INAM ID like any seller (SPEC.md §11.2), so the SDK's gate can check them.
     extensions: { bazaar: offer.bazaar, ...(c.env.X402_INAM_ID ? inamX402Extension(c.env.X402_INAM_ID) : {}) },
@@ -97,6 +103,7 @@ async function facilitator(c: Context<AppEnv>, step: "verify" | "settle", paymen
  * PAYMENT-REQUIRED. With one -> facilitator /verify, serve(), facilitator
  * /settle, then the served response plus PAYMENT-RESPONSE. A non-2xx answer
  * from serve() is returned as is and never settled, so errors are free.
+ * A HEAD, and a payment whose payload names another resource URL, get the 402.
  * `settled` runs after a successful settlement and may decorate the response.
  */
 export async function x402Paid(
@@ -105,14 +112,20 @@ export async function x402Paid(
   serve: () => Promise<Response>,
   settled?: (res: Response, settlement: Settlement) => Promise<Response>,
 ): Promise<Response> {
-  const header = c.req.header("payment-signature");
+  // Hono hands a HEAD to the GET route. A HEAD has no answer to sell, so its payment is never verified or settled.
+  const header = c.req.method === "GET" ? c.req.header("payment-signature") : undefined;
   if (!header) return c.json({}, 402, { "PAYMENT-REQUIRED": b64(paymentRequired(c, offer, "PAYMENT-SIGNATURE header is required")) });
 
-  let payload: { accepted?: unknown };
+  let payload: { accepted?: unknown; resource?: { url?: unknown } } | null;
   try {
     payload = unb64(header);
   } catch {
     return c.json({ error: { code: "INVALID_PAYMENT", message: "PAYMENT-SIGNATURE is not base64 JSON" } }, 400);
+  }
+  // `resource` is optional in an x402 v2 payload. One that names another URL was signed for something else.
+  const signedFor = payload?.resource?.url;
+  if (signedFor !== undefined && signedFor !== c.req.url) {
+    return c.json({}, 402, { "PAYMENT-REQUIRED": b64(paymentRequired(c, offer, "payment was signed for another resource")) });
   }
   const requirements = paymentRequired(c, offer).accepts[0];
   const verified = await facilitator(c, "verify", payload, requirements);

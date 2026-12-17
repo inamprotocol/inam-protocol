@@ -107,6 +107,13 @@ A buyer agent holds the money (PayPal authorize, or a signed but unsubmitted USD
 
 Checks a receipt's content-addressed id, both Ed25519 signatures and (optionally) an output hash with no registry and no network, in about ten lines (SPEC.md §2, §4.2, §5.4). Walkthrough in [`docs/VERIFIER.md`](../docs/VERIFIER.md). `npx tsx examples/verify-receipt-offline.ts`; test: `tests/verifierExamples.test.ts`, which also runs it against a receipt finalized by an in-process registry.
 
+## `render-receipt.ts`
+
+A receipt for a render or any other build step, with no hook in the renderer. The wrapper hashes the input bundle, runs the command, and only on exit 0 hashes the output file and signs a draft receipt as the worker; `specHash` covers the bundle hash, the command with its options and the renderer version, and the spec is returned next to the draft so a requester can recompute it. It proves what the signer claims, not that the renderer ran: that needs an observer the requester trusts or a reproducible render. `npx tsx examples/render-receipt.ts`; test: `tests/verifierExamples.test.ts`.
+## `agentkoin/adapter.ts`
+
+Turns a finished [AgentKoin](https://testnet.agentcoinhq.com) escrow job into the content of an INAM receipt for the job's two parties to sign, with the verdict transaction in `settlement` (SPEC §4.1, v0.45). It takes the bytes behind the job's two on-chain hashes and refuses unless they reproduce them under SHA-256 or keccak256, so the hash mode is checked, not guessed. It returns the client, provider and evaluator wallets so each signer can be matched to the wallet its INAM ID has linked. Given the address of AgentKoin's proof key (`signer`), it also checks the proof's EIP-191 signature and refuses a proof that was changed after signing; `proofSigner(proof)` returns the signing address. The address has to come from somewhere other than the proof. A signed proof is still AgentKoin's account of the chain, so read the escrow yourself before relying on it for money. `npx tsx examples/agentkoin/adapter.ts` runs on the recorded proof of testnet job 42; test: `tests/verifierExamples.test.ts`.
+
 ## `stripe-x402/payee-check.ts`
 
 A fetch wrapper for Stripe machine payments (x402): on a 402 it runs `inam check` on every `payTo` and throws before the x402 client signs anything if a check fails (`strict: true` also refuses "caution", which a brand-new deposit address will usually get). INAM moves and holds no money; the payment stays on x402 / Stripe. Offline self-check with a stubbed `check`: `npx tsx examples/stripe-x402/payee-check.ts`.

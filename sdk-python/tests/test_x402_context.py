@@ -64,3 +64,16 @@ def test_missing_wallet_and_freshness_hash_as_json_null_like_js():
     assert '"bound_wallet":null' in canonical and '"trust_profile_issued_at":null' in canonical
     ctx = counterparty_context(agent, reputation, ["0xAB"], request)
     assert (ctx["decision"], ctx["counterparty_wallet_or_account"]) == ("deny", None)
+
+
+# Hashes and reasons from sdk-js counterpartyContext for the same inputs (reported by Ryan Gillespie, x402-conformance).
+@pytest.mark.parametrize("reputation,reason,digest", [
+    ({}, "evidenceLevel is missing or not a known level", "4ffed09037a51ac0f752e717fb473cc876b8c7b9daaad9234f329ccce68614a6"),
+    ({"evidenceLevel": "countersigned"}, "trustScore is missing or not a number", "02a8706885add478f5a6f547d826bec9ee8e20dddc96268a49e97fd036a6b613"),
+    ({"trustScore": 40}, "evidenceLevel is missing or not a known level", "b2f74dc4ff0a092b8f9a9bdbe3f6813f0c31173610cadefc95ee73f9090e4bda"),
+])
+def test_record_missing_a_field_is_denied_with_the_js_hash(reputation, reason, digest):
+    agent = {"id": "did:key:z6MkagentEXAMPLE", "linked": {"erc8004_id": "0xAB"}}
+    request = {"resource": "r", "amount": "1", "network": "n", "nonce": "x"}
+    ctx = counterparty_context(agent, reputation, ["0xAB"], request)
+    assert (ctx["decision"], ctx["reason"], ctx["policy_input_hash"]) == ("deny", reason, f"sha256:{digest}")

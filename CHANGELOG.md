@@ -4,6 +4,10 @@ Each package in this repo (Node reference server, Cloudflare Worker, Python SDK)
 
 ## Protocol specification (`SPEC.md`)
 
+### v0.45 (Draft) — 2026-12-14
+- **On-chain settlement members (§4.1).** `settlement` gains optional `method`, `network` (CAIP-2), `transaction` and `authorizationCommitment`, shape-checked and not verified against a chain. A receipt for a paid x402 call, signed by two independent keys, could not be stored before because the registry dropped these members and the id no longer matched. Issue #189.
+- **Signed parts are closed (§4.1).** An unknown member inside `task`, `result`, `settlement` or `verification` is refused with a `VALIDATION_ERROR` that names it, instead of being removed silently and failing later as `INVALID_RECEIPT_SIGNATURE`. No stored receipt is affected: a receipt signed over an unknown member was never accepted. A sender that adds a member but signs without it is now refused.
+
 ### v0.44 (Draft) — 2026-10-17
 - **Verifier grants are logged (§13.1).** Every successful `POST /agents/:id/verifier-status` appends a `verifier_status_changed` leaf with `{ agentId, authorized, operator }`. Grants made earlier enter the log when the operator repeats them. Consumers that switch on `entryType` must accept the new value; proofs and the monitor are unaffected. (v0.43 is taken by PR #140.)
 
@@ -225,6 +229,9 @@ Each package in this repo (Node reference server, Cloudflare Worker, Python SDK)
 
 ## TypeScript/JavaScript SDK (`sdk-js`)
 
+### Unreleased
+- `recoverWalletKey(message, signature)` also takes the message as bytes (a 32-byte digest signed with `personal_sign`), not only as text. Used by `examples/agentkoin/adapter.ts` to check the signature on an AgentKoin job proof.
+
 ### 0.25.1 — 2026-12-14
 - **Security: the x402 gate and the trust checks fail closed on a reputation record they cannot rank.** `policyFailure` compared against `undefined` when the record had no `evidenceLevel`, a level outside the three ranked ones, or no `trustScore`, so the comparison was false and `withInamX402Gate`, `decideX402`, the A2A check and `checkTrust` let the payee through. Such a record, and a policy naming an unknown `minEvidence` or a non-numeric `minTrustScore`, now meets no minimum. The public registry always sends both fields, so this needed a registry that drops a field or adds a level. Reported by Ryan Gillespie (Optitransfer), who ran [x402-conformance](https://github.com/atsp-protocol/x402-conformance) and his own cases against 0.25.0.
 - **Malformed input is refused with `X402PaymentBlocked`, not a `TypeError`:** an offer with no `payTo`, a registry record with no `linked`, a `PAYMENT-REQUIRED` header that decodes to `null`.
@@ -394,7 +401,15 @@ Each package in this repo (Node reference server, Cloudflare Worker, Python SDK)
 
 ## Node reference server & Cloudflare Worker
 
+### Unreleased (Worker) — 2026-12-17
+- **A `HEAD` on a paid route is never charged.** Hono hands a `HEAD` to the `GET` route, so a `HEAD` that carried a payment was verified, settled and answered 200 with no body. It now gets the 402, and a `HEAD` with an `INAM-Key` spends no free-tier call. Found by Ryan Gillespie (Optitransfer) in a Base Sepolia run of this Worker with [x402-conformance](https://github.com/atsp-protocol/x402-conformance).
+- **A payment whose payload names another resource is refused.** `resource` is optional in an x402 v2 payload; when it is present and its `url` is not the requested URL, the answer is a 402 with `payment was signed for another resource`, before the facilitator is called. A payload with no `resource` is handled as before. From the same run.
+- **`/.well-known/x402` names the repository** (`"repository": "github.com/inamprotocol/inam-protocol"`), which x402-conformance's url mode reads before it sends anything else. The CI pin of the suite moves from 1.7.0 to 1.7.2.
+- **`GET /a2a` answers 405 with `Allow: POST`** and names the agent card, where it answered 404. Indexers probe the card's `url` with GET.
+
 ### Unreleased (Worker) — 2026-12-14
+- **A non-performance report from a poster with no history weighs nothing (Node and Worker).** SPEC §3.3 has always said so; the code gave such a poster the neutral prior, 0.25, so freshly registered keys could lower a worker's score. The report is still recorded, counted in `components.nonPerformanceReports` and flagged. Scores of workers reported only by such posters rise back. Issue #190.
+- **Discovery documents agree with the live 402.** `/.well-known/x402` now carries `accepts` with the terms every paid route shares (scheme, network, asset, payTo; amounts stay per route in `/openapi.json` and the 402), and lists `/v1/x402/report/<X402_INAM_ID>` next to the check route when a seller ID is set, so the manifest and `/openapi.json` name the same two routes. `/openapi.json` says that an unpaid request to `/v1/x402/check` gets 402 even without `target`, and that a paid one without `target` gets 400 and is not charged. Notes 1 to 3 of the same report.
 - **The paid x402 routes can name their INAM ID.** With `X402_INAM_ID` set, the 402 of `/v1/x402/check` and `/v1/x402/report/:id` carries `extensions.inam` next to `bazaar` (SPEC.md §11.2), so a client composed with the SDK's own gate no longer refuses our routes for naming no ID. The ID must have proved control of `X402_PAY_TO`. Unset = unchanged. Reported by Ryan Gillespie (Optitransfer), who ran [x402-conformance](https://github.com/atsp-protocol/x402-conformance) and his own cases against 0.25.0.
 
 ### Worker — 2026-11-25
@@ -612,6 +627,9 @@ Each package in this repo (Node reference server, Cloudflare Worker, Python SDK)
 - Initial reference implementation: `did:key` identity, content-addressed Execution Receipts (draft → countersign → finalized → disputed), sybil-resistance-informed reputation engine, `InamClient` SDK, Cloudflare Workers deployment (D1 + KV).
 
 ## Python SDK (`sdk-python`)
+
+### 0.15.2 — 2026-12-15
+- **`counterparty_context` and `x402_policy_input` deny a record with no `evidenceLevel` or no `trustScore`** where they raised `KeyError` before. The missing field is left out of the policy input, so `policy_input_hash` equals the TypeScript SDK's for the same record. Nothing could be paid either way. Reported by Ryan Gillespie (Optitransfer) from a rerun of his [x402-conformance](https://github.com/atsp-protocol/x402-conformance) cases against 0.15.1.
 
 ### 0.15.1 — 2026-12-14
 - **`policy_failure` returns a reason for a record it cannot rank** (no or unknown `evidenceLevel`, no or non-numeric `trustScore`, unknown `min_evidence`) with the TypeScript SDK's strings, where it raised `KeyError`/`TypeError` before. It never allowed such a record.

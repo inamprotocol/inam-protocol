@@ -184,7 +184,7 @@ export function x402CheckHandler(app: Hono<AppEnv>) {
   return async (c: Context<AppEnv>) => {
     // SPEC.md §16: an API key (INAM-Key header) spends its free tier first; metering only, no billing.
     // An exhausted key falls through to the normal x402 payment below.
-    const apiKey = c.req.header("inam-key")?.trim();
+    const apiKey = c.req.method === "GET" ? c.req.header("inam-key")?.trim() : undefined; // a HEAD spends nothing
     let exhausted = false;
     if (apiKey && c.req.query("target")?.trim()) {
       const metered = await meterKey(c.env, apiKey);
