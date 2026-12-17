@@ -4,6 +4,9 @@ Each package in this repo (Node reference server, Cloudflare Worker, Python SDK)
 
 ## Protocol specification (`SPEC.md`)
 
+### v0.46 (Draft) — 2026-12-17
+- **The paid check signs its answer (§6).** `GET /x402/check` returns the free check's verdict and lines plus `type: "inam.check.v1"` and an `attestation` (`signer`, `alg`, `signature`): an Ed25519 signature by the registry's hosted-agent key over the canonical body without `attestation`. A payer can keep the report as evidence of what it relied on. Payment changes no verdict and no score; the free `GET /check` is unchanged. A free-tier call with an `INAM-Key` is signed too. `sdk-js` exports `verifyCheckAttestation`. A registry without a hosted-agent key returns the body unsigned, as before. Comment period: issue #191.
+
 ### v0.45 (Draft) — 2026-12-14
 - **On-chain settlement members (§4.1).** `settlement` gains optional `method`, `network` (CAIP-2), `transaction` and `authorizationCommitment`, shape-checked and not verified against a chain. A receipt for a paid x402 call, signed by two independent keys, could not be stored before because the registry dropped these members and the id no longer matched. Issue #189.
 - **Signed parts are closed (§4.1).** An unknown member inside `task`, `result`, `settlement` or `verification` is refused with a `VALIDATION_ERROR` that names it, instead of being removed silently and failing later as `INVALID_RECEIPT_SIGNATURE`. No stored receipt is affected: a receipt signed over an unknown member was never accepted. A sender that adds a member but signs without it is now refused.
