@@ -406,6 +406,9 @@ Each package in this repo (Node reference server, Cloudflare Worker, Python SDK)
 
 ## Node reference server & Cloudflare Worker
 
+### Unreleased (Worker) — 2026-12-19
+- **`PAYMENT-SIGNATURE` must be canonical base64.** The decoder also took a header with whitespace inside it and one without its padding, so one payload had several accepted headers. Both now get `400 INVALID_PAYMENT` before the facilitator is called. Nothing in the Worker used the raw header as a key, so nothing could be replayed through it. Observed by Ryan Gillespie (Optitransfer) with [x402-conformance](https://github.com/atsp-protocol/x402-conformance)'s decoder check.
+
 ### Unreleased (Worker) — 2026-12-17
 - **A `HEAD` on a paid route is never charged.** Hono hands a `HEAD` to the `GET` route, so a `HEAD` that carried a payment was verified, settled and answered 200 with no body. It now gets the 402, and a `HEAD` with an `INAM-Key` spends no free-tier call. Found by Ryan Gillespie (Optitransfer) in a Base Sepolia run of this Worker with [x402-conformance](https://github.com/atsp-protocol/x402-conformance).
 - **A payment whose payload names another resource is refused.** `resource` is optional in an x402 v2 payload; when it is present and its `url` is not the requested URL, the answer is a 402 with `payment was signed for another resource`, before the facilitator is called. A payload with no `resource` is handled as before. From the same run.

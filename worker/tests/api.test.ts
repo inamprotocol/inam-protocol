@@ -3368,6 +3368,12 @@ describe("paid x402 report (x402Report.ts)", () => {
       const other = await get(path, enabled, pay(`http://worker.test/v1/x402/report/${generateKeypair().did}`));
       expect(other.status).toBe(402);
       expect(decode(other.headers.get("payment-required")).error).toBe("payment was signed for another resource");
+      // A header with whitespace inside it, or without its padding, is not base64 as sent by a client: 400, no facilitator call.
+      const good = btoa('{"x402Version":2}'); // 17 bytes, so it ends in one "="
+      expect(good.endsWith("=")).toBe(true);
+      for (const header of [`${good.slice(0, 8)} ${good.slice(8)}`, good.replace(/=+$/, "")]) {
+        expect((await get(path, enabled, { "payment-signature": header })).status).toBe(400);
+      }
       expect(calls).toEqual([]);
       expect((await get(path, enabled, pay(`http://worker.test${path}`))).status).toBe(200);
       expect(calls).toHaveLength(2);
