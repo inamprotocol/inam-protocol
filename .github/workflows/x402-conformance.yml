@@ -25,4 +25,4 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
-      - run: pipx run --spec x402-conformance==1.7.2 x402conf resource https://api.inamprotocol.org/v1/x402/check --well-known --fail-on-error
+      - run: pipx run --spec x402-conformance==1.8.0 x402conf resource https://api.inamprotocol.org/v1/x402/check --well-known --fail-on-error

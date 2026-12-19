@@ -311,8 +311,6 @@ Each package in this repo (Node reference server, Cloudflare Worker, Python SDK)
 
 ## MCP server (`mcp`)
 
-### Unreleased
-
 ### 0.6.2 — 2026-11-25
 - `server.json` gains `title` ("INAM Protocol") and `icons` (512 px PNG and SVG), so registries and clients that show them have something to show. No change to the tools.
 - Depends on `inamprotocol` ^0.25.0.
@@ -406,25 +404,28 @@ Each package in this repo (Node reference server, Cloudflare Worker, Python SDK)
 
 ## Node reference server & Cloudflare Worker
 
-### Unreleased (Worker) — 2026-12-19
+### 0.15.0 (Node) / 0.15.0 (Worker) — 2026-12-19
+Everything deployed since 0.14.0, newest first. It was live under "Unreleased" headings; this version number names it. The Node server shares the scoring fix of 2026-12-14; the rest is Worker only.
+
+**2026-12-19**
 - **`PAYMENT-SIGNATURE` must be canonical base64.** The decoder also took a header with whitespace inside it and one without its padding, so one payload had several accepted headers. Both now get `400 INVALID_PAYMENT` before the facilitator is called. Nothing in the Worker used the raw header as a key, so nothing could be replayed through it. Observed by Ryan Gillespie (Optitransfer) with [x402-conformance](https://github.com/atsp-protocol/x402-conformance)'s decoder check.
 
-### Unreleased (Worker) — 2026-12-17
+**2026-12-17**
 - **A `HEAD` on a paid route is never charged.** Hono hands a `HEAD` to the `GET` route, so a `HEAD` that carried a payment was verified, settled and answered 200 with no body. It now gets the 402, and a `HEAD` with an `INAM-Key` spends no free-tier call. Found by Ryan Gillespie (Optitransfer) in a Base Sepolia run of this Worker with [x402-conformance](https://github.com/atsp-protocol/x402-conformance).
 - **A payment whose payload names another resource is refused.** `resource` is optional in an x402 v2 payload; when it is present and its `url` is not the requested URL, the answer is a 402 with `payment was signed for another resource`, before the facilitator is called. A payload with no `resource` is handled as before. From the same run.
 - **`/.well-known/x402` names the repository** (`"repository": "github.com/inamprotocol/inam-protocol"`), which x402-conformance's url mode reads before it sends anything else. The CI pin of the suite moves from 1.7.0 to 1.7.2.
 - **`GET /a2a` answers 405 with `Allow: POST`** and names the agent card, where it answered 404. Indexers probe the card's `url` with GET.
 
-### Unreleased (Worker) — 2026-12-14
+**2026-12-14**
 - **A non-performance report from a poster with no history weighs nothing (Node and Worker).** SPEC §3.3 has always said so; the code gave such a poster the neutral prior, 0.25, so freshly registered keys could lower a worker's score. The report is still recorded, counted in `components.nonPerformanceReports` and flagged. Scores of workers reported only by such posters rise back. Issue #190.
 - **Discovery documents agree with the live 402.** `/.well-known/x402` now carries `accepts` with the terms every paid route shares (scheme, network, asset, payTo; amounts stay per route in `/openapi.json` and the 402), and lists `/v1/x402/report/<X402_INAM_ID>` next to the check route when a seller ID is set, so the manifest and `/openapi.json` name the same two routes. `/openapi.json` says that an unpaid request to `/v1/x402/check` gets 402 even without `target`, and that a paid one without `target` gets 400 and is not charged. Notes 1 to 3 of the same report.
 - **The paid x402 routes can name their INAM ID.** With `X402_INAM_ID` set, the 402 of `/v1/x402/check` and `/v1/x402/report/:id` carries `extensions.inam` next to `bazaar` (SPEC.md §11.2), so a client composed with the SDK's own gate no longer refuses our routes for naming no ID. The ID must have proved control of `X402_PAY_TO`. Unset = unchanged. Reported by Ryan Gillespie (Optitransfer), who ran [x402-conformance](https://github.com/atsp-protocol/x402-conformance) and his own cases against 0.25.0.
 
-### Worker — 2026-11-25
+**2026-11-25**
 - **Payment discovery documents.** `GET /openapi.json` on the API host lists the check routes with `x-payment-info` (fixed USD price, protocol `x402`) on the paid ones, in the shape x402scan and AgentCash read. `GET /.well-known/x402` lists the paid check URL for x402scan's compatibility path; it answers 404 where the registry sells nothing. Both only point at the live 402, which stays the authority. The paths `/.well-known/mpp` and `/.well-known/payment-manifest` stay 404: no specification defines them.
 - **A bare `GET /v1/x402/check` answers 402, not 400.** Indexers probe the route without parameters and read the price from the challenge. A request that carries a payment or an `INAM-Key` and no `target` still gets the usage 400 and is never charged or metered.
 
-### Unreleased (Worker) — 2026-11-10
+**2026-11-10**
 - **MCP usage counts sessions, not `tools/list`.** A session is counted on the request that opens it: `initialize` (`session:init`) or, from 2026-07-28 clients that send no `initialize`, `server/discover` (`session:discover`). This matches how the Cloudflare backfill estimated sessions, so the chart is comparable across the whole range. 2026-11-10 and 2026-11-11 were counted as `tools/list` calls; they stay in the data with `listCounted: true`, are drawn dashed, and are left out of the totals and the client shares. `tools/list` is still recorded as `list` for cross-checking. The README and inamprotocol.org now explain under the chart how each kind of day is counted, how to check it and its limits; `scripts/mcp-usage-from-cloudflare.py` re-derives the estimated days from Cloudflare (a re-run reproduced 2026-11-02 and 2026-11-03 exactly).
 - **Hosted MCP serves the 2026-07-28 protocol revision.** `/mcp` moved from `@modelcontextprotocol/sdk` 1.x to `@modelcontextprotocol/server` 2.4.0. Claude clients open every session with a 2026-07-28 request; 1.x answered it with 400 (about 3,600 a day on 9 Nov) and the client fell back to `initialize`. 2026-07-28 requests now go to `createMcpHandler` (JSON responses), and 2025-era requests keep the same stateless JSON transport as before.
 - **`GET /v1/usage/mcp` and `/v1/usage/mcp.svg`**: aggregate hosted-MCP usage per UTC day (connects = `tools/list`, tool calls of `inam_*` tools, by tool and coarse client family). Counts only: no IP, tool argument or raw User-Agent is stored. Needs `worker/migration-add-mcp-usage.sql` on prod; until it runs, counting is skipped silently and the endpoints return zeros. The chart is on the README and inamprotocol.org: connects stacked by client family (Claude Desktop, Claude Code, Claude remote, claude.ai, other), with tool calls; `?days=7..90`, default 60. `worker/migration-backfill-mcp-usage.sql` adds 2026-10-11..2026-11-09 as metric `connect_est` (sessions estimated from Cloudflare logs); those days come back with `estimated: true` and are drawn lighter.
@@ -432,8 +433,6 @@ Each package in this repo (Node reference server, Cloudflare Worker, Python SDK)
 ### 0.14.0 (Node) / 0.14.0 (Worker) — 2026-10-17
 - Verifier grants and revokes are appended to the transparency log (SPEC v0.44). No migration: the log table already stores any `entry_type`.
 - Tests: a refused call adds no leaf; a grant and a revoke add one each with the expected payload (`tests/transparencyFlow.test.ts`, `worker/tests/api.test.ts`).
-
-### Unreleased
 - `GET /v1/verifications/:id` (both runtimes) now accepts an optional signature and returns `404 VERIFICATION_NOT_FOUND`, identical to a missing id, to anyone but the receipt's requester or provider or the verification's verifier when the receipt is `participants_only` (SPEC v0.43 §12.6). Public receipts are unchanged. Unsigned callers of a participants_only receipt's verification used to get 200.
 - Worker only: API keys and a free-tier usage meter for `GET /v1/x402/check` (SPEC v0.43 §16). `POST /v1/api-keys` (signed, registered agents), `GET /v1/api-keys`, `POST /v1/api-keys/:keyId/revoke`; `INAM-Key` header on the paid check spends 100 free calls per key before the normal x402 `402`. Only a SHA-256 of each key is stored; no billing. The per-call price is the one constant `CHECK_PRICE_USDC` in `worker/src/apiKeys.ts` (0.02 from this release; was 0.001). **Run `worker/migration-add-api-keys.sql` against D1 before deploying.**
 
