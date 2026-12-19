@@ -28,7 +28,12 @@ const PAYAI_FACILITATOR = "https://facilitator.payai.network";
 export const CDP_FACILITATOR = "https://api.cdp.coinbase.com/platform/v2/x402";
 
 const b64 = (v: unknown) => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(v))));
-const unb64 = (s: string) => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s), (ch) => ch.charCodeAt(0))));
+// Strict base64: atob alone also takes whitespace inside the value and a value without its padding, so one payload had
+// several accepted headers. Throws on anything else; the caller answers 400.
+const unb64 = (s: string) => {
+  if (s.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(s)) throw new Error("not canonical base64");
+  return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s), (ch) => ch.charCodeAt(0))));
+};
 const b64url = (b: Uint8Array) => btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 
 /** What one paid route sells: price in USDC base units (6 decimals) and its Bazaar listing. */
