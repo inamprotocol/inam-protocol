@@ -407,6 +407,10 @@ Each package in this repo (Node reference server, Cloudflare Worker, Python SDK)
 
 ## Node reference server & Cloudflare Worker
 
+### 0.16.0 (Node) / 0.16.0 (Worker) — 2026-12-21
+- **Negative evidence never raises a `trustScore` (SPEC v0.47, issue #205).** The last term of the score counts successful weight only, in both runtimes. A weighing non-performance report on a worker with little history used to add more through that term than it took through the success rate (5.5 became 5.9 in the test); it now lowers the score. No live score changes: on 2026-12-17 none of the 29 registered agents had a success rate below 1. No migration; scores are computed on read.
+- Tests: one in each suite, failing before the change (`tests/jobFlow.test.ts`, `worker/tests/api.test.ts`).
+
 ### 0.15.0 (Node) / 0.15.0 (Worker) — 2026-12-19
 Everything deployed since 0.14.0, newest first. It was live under "Unreleased" headings; this version number names it. The Node server shares the scoring fix of 2026-12-14; the rest is Worker only.
 
