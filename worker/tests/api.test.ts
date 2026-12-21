@@ -2934,7 +2934,7 @@ describe("hosted MCP endpoint (POST /mcp)", () => {
     // A different caller is unaffected.
     const other = await callTool("inam_check_reputation", { agentId: agent });
     expect(other.json.result.content[0].text).not.toContain("429");
-  });
+  }, 20_000); // up to 400 tool calls: 6 s on a slow CI runner, over the 5 s default
 });
 
 describe("hosted A2A endpoint (POST /a2a)", () => {
