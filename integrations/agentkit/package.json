@@ -1,6 +1,6 @@
 {
   "name": "@inamprotocol/agentkit",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "INAM pre-payment check as a Coinbase AgentKit action provider, plus a fetch guard for x402 payments",
   "type": "module",
   "license": "Apache-2.0",
