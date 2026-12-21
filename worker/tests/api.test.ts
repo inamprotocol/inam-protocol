@@ -1341,6 +1341,22 @@ describe("dispute + job state machine (SPEC.md §3.2/§4.3, audit #11)", () => {
     return (fin.json as { receiptId: string }).receiptId;
   }
 
+  it("a weighing non-performance report lowers a thin-history worker's score, never raises it (issue #205)", async () => {
+    const [poster, partner, client, worker_] = [generateKeypair(), generateKeypair(), generateKeypair(), generateKeypair()];
+    for (const kp of [poster, partner, client, worker_]) await call("POST", "/v1/agents", { keypair: kp, idempotencyKey: `reg205:${kp.did}`, body: { capabilities: ["x"] } });
+    await finalize(client, worker_); // the worker's one success
+    await finalize(poster, partner); // the poster has history, so its report weighs
+    const score = async () => ((await call("GET", `/v1/agents/${encodeURIComponent(worker_.did)}/reputation`)).json as { trustScore: number }).trustScore;
+    const clean = await score();
+    const jobId = ((await call("POST", "/v1/jobs", { keypair: poster, idempotencyKey: `job205:${poster.did}`, body: { capability: "x", specHash: `sha256:${"c".repeat(64)}` } })).json as { jobId: string }).jobId;
+    await call("POST", `/v1/jobs/${jobId}/offers`, { keypair: worker_, idempotencyKey: `o205:${jobId}`, body: {} });
+    await call("POST", `/v1/jobs/${jobId}/accept`, { keypair: poster, idempotencyKey: `a205:${jobId}`, body: { agentId: worker_.did } });
+    await env.DB.prepare("UPDATE jobs SET accepted_at = ? WHERE job_id = ?").bind(new Date(Date.now() - 73 * 3600_000).toISOString(), jobId).run();
+    expect((await call("POST", `/v1/jobs/${jobId}/report-nonperformance`, { keypair: poster, idempotencyKey: `np205:${jobId}`, body: {} })).status).toBe(200);
+    expect(clean).toBeGreaterThan(0);
+    expect(await score()).toBeLessThan(clean);
+  });
+
   it("resolves a dispute (disputed -> finalized) via the opener, once per lifetime", async () => {
     const requester = generateKeypair();
     const worker_ = generateKeypair();

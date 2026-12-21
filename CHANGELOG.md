@@ -4,6 +4,9 @@ Each package in this repo (Node reference server, Cloudflare Worker, Python SDK)
 
 ## Protocol specification (`SPEC.md`)
 
+### v0.47 (Draft) — 2026-12-21
+- **Negative evidence never raises a `trustScore` (§5.2).** The last term of the reference formula counts successful weight only: `10·P/(P+5)` in place of `10·W/(W+5)`. Before, a failed outcome or a weighing non-performance report raised the score of an agent whose successful evidence weighed less than 5/7 (5.5 to 5.9 in the reference implementation). Scores with no negative evidence are unchanged; on 2026-12-17 that was all 29 agents on the public registry. Both runtimes, no wire change, no D1 migration. Issue #205.
+
 ### v0.46 (Draft) — 2026-12-17
 - **The paid check signs its answer (§6).** `GET /x402/check` returns the free check's verdict and lines plus `type: "inam.check.v1"` and an `attestation` (`signer`, `alg`, `signature`): an Ed25519 signature by the registry's hosted-agent key over the canonical body without `attestation`. A payer can keep the report as evidence of what it relied on. Payment changes no verdict and no score; the free `GET /check` is unchanged. A free-tier call with an `INAM-Key` is signed too. `sdk-js` exports `verifyCheckAttestation`. A registry without a hosted-agent key returns the body unsigned, as before. Comment period: issue #191.
 
@@ -403,6 +406,10 @@ Each package in this repo (Node reference server, Cloudflare Worker, Python SDK)
 - Verified with a real `npm pack` + clean-room install (fresh throwaway project, no workspace/dev context) confirming `InamClient`, `generateKeypair`, and `canonicalize` all work from the published tarball.
 
 ## Node reference server & Cloudflare Worker
+
+### 0.16.0 (Node) / 0.16.0 (Worker) — 2026-12-21
+- **Negative evidence never raises a `trustScore` (SPEC v0.47, issue #205).** The last term of the score counts successful weight only, in both runtimes. A weighing non-performance report on a worker with little history used to add more through that term than it took through the success rate (5.5 became 5.9 in the test); it now lowers the score. No live score changes: on 2026-12-17 none of the 29 registered agents had a success rate below 1. No migration; scores are computed on read.
+- Tests: one in each suite, failing before the change (`tests/jobFlow.test.ts`, `worker/tests/api.test.ts`).
 
 ### 0.15.0 (Node) / 0.15.0 (Worker) — 2026-12-19
 Everything deployed since 0.14.0, newest first. It was live under "Unreleased" headings; this version number names it. The Node server shares the scoring fix of 2026-12-14; the rest is Worker only.
