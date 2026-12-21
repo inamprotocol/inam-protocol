@@ -633,6 +633,14 @@ Everything deployed since 0.14.0, newest first. It was live under "Unreleased" h
 ### 0.1.0 — 2026-08-21
 - Initial reference implementation: `did:key` identity, content-addressed Execution Receipts (draft → countersign → finalized → disputed), sybil-resistance-informed reputation engine, `InamClient` SDK, Cloudflare Workers deployment (D1 + KV).
 
+## AgentKit action provider (`@inamprotocol/agentkit`)
+
+### 0.1.1 — 2026-12-21
+- First release published from CI with npm provenance (Trusted Publishing). No code change from 0.1.0.
+
+### 0.1.0 — 2026-12-19
+- First release on npm: `inamActionProvider`, `inamCheck` and `inamGuardedFetch` for Coinbase AgentKit.
+
 ## Python SDK (`sdk-python`)
 
 ### 0.15.2 — 2026-12-15
