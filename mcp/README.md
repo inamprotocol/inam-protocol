@@ -1,5 +1,7 @@
 # inam-mcp
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-inamprotocol-inam-protocol-a11ead46/badge.svg)](https://www.tensorblock.co/mcp/servers/github-inamprotocol-inam-protocol-a11ead46)
+
 An [MCP](https://modelcontextprotocol.io) server that gives an AI agent two things:
 
 1. **Check a counterparty's reputation before trusting it** — trust score, finalized-receipt
