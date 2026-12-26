@@ -8,6 +8,7 @@
 [![npm](https://img.shields.io/npm/v/inam-mcp?label=npm%20inam-mcp)](https://www.npmjs.com/package/inam-mcp)
 [![CI](https://github.com/inamprotocol/inam-protocol/actions/workflows/ci.yml/badge.svg)](https://github.com/inamprotocol/inam-protocol/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](./LICENSE)
+[![Tested with x402-conformance · Optitransfer](https://atsp-protocol.github.io/x402-conformance/badge/inamprotocol.svg)](https://atsp-protocol.github.io/x402-conformance/matrix/#inamprotocol)
 
 **Check who your agent is about to pay, before it pays.** Free, no signup, no key. Pick one:
 
