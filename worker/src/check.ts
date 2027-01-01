@@ -61,7 +61,10 @@ export function checkHandler(app: Hono<AppEnv>) {
     try {
       // Pass method only when the caller gave one: with none, the engine retries a GET 404/405/415 as POST
       // and tries an MCP session, which an explicit "GET" turns off.
-      report = await checkTarget(target, { registryUrl: self.origin, method: c.req.query("method") ? method : undefined, noRdap, fetch: f });
+      // payTo history needs an indexed source; without the secret the line is left out.
+      const k = c.env.ALCHEMY_API_KEY;
+      const transfersRpc = k ? { 1: `https://eth-mainnet.g.alchemy.com/v2/${k}`, 8453: `https://base-mainnet.g.alchemy.com/v2/${k}` } : undefined;
+      report = await checkTarget(target, { registryUrl: self.origin, method: c.req.query("method") ? method : undefined, noRdap, fetch: f, transfersRpc });
     } catch (e) {
       return bad(c, `${(e as Error).message}. ${USAGE}`);
     }

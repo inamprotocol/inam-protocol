@@ -47,6 +47,10 @@ export interface CheckOptions {
   indexerUrl?: string;
   /** chainId -> JSON-RPC URL; merged over the public defaults. */
   rpc?: Record<number, string>;
+  /** chainId -> endpoint that answers `alchemy_getAssetTransfers` (an Alchemy URL, which carries its key), or INAM_TRANSFERS_RPC_<chainId>.
+   *  With one for the payment chain, a URL check adds how often and from how many senders payTo has received the asked token.
+   *  No default: public RPCs do not serve history. */
+  transfersRpc?: Record<number, string>;
   method?: string;
   /** MCP registry server name (e.g. io.github.owner/server). When set, a URL check reads that entry's signed payee binding and compares it with payTo. */
   server?: string;
@@ -310,6 +314,40 @@ function erc8004Items(wallet: string, r: WalletErc8004): CheckItem[] {
   return items;
 }
 
+// ---------- payTo history ----------
+
+/** Incoming transfers of one token to an address, oldest first, from the first 1000. */
+export async function payToHistory(rpc: string, wallet: string, asset: string, timeoutMs?: number, f?: Fetch): Promise<{ transfers: number; senders: number; first: string | null; more: boolean }> {
+  const params = [{ fromBlock: "0x0", toAddress: wallet, contractAddresses: [asset], category: ["erc20"], order: "asc", withMetadata: true, maxCount: "0x3e8", excludeZeroValue: true }];
+  const res = await timedFetch(rpc, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "alchemy_getAssetTransfers", params }) }, timeoutMs, f);
+  const j: any = await res.json().catch(() => ({}));
+  const t = j.result?.transfers;
+  if (!Array.isArray(t)) throw new Error(`alchemy_getAssetTransfers: ${j.error?.message ?? `HTTP ${res.status}`}`);
+  return { transfers: t.length, senders: new Set(t.map((x: any) => String(x.from).toLowerCase())).size, first: typeof t[0]?.metadata?.blockTimestamp === "string" ? t[0].metadata.blockTimestamp.slice(0, 10) : null, more: Boolean(j.result.pageKey) };
+}
+
+/** An info line, never a pass or a warn: the numbers separate two sellers, but a seller can send itself payments from many wallets. */
+// ponytail: first page only (1000 transfers), so a busy address reads "over 1000"; page on if exact counts ever matter.
+async function historyItem(a: PaymentOption, opts: CheckOptions): Promise<CheckItem | null> {
+  const chain = a.chainId;
+  const rpc = chain === null ? undefined : (typeof process !== "undefined" && process.env?.[`INAM_TRANSFERS_RPC_${chain}`]) || opts.transfersRpc?.[chain];
+  if (!rpc || chain === null || !a.asset || !isEvmAddress(a.asset) || !isEvmAddress(a.payTo)) return null;
+  const token = /usd coin/i.test(a.price ?? "") ? "USDC" : (a.price?.replace(/^\S+ /, "") ?? `token ${short(a.asset)}`);
+  const detail = "Every transfer of this token to the address is counted, not only x402 payments, and a seller can pay itself from many wallets. It changes no verdict.";
+  try {
+    const h = await payToHistory(rpc, a.payTo, a.asset, opts.timeoutMs, opts.fetch);
+    if (!h.transfers) return { id: "payto.history", status: "info", label: `payTo ${short(a.payTo)} has never received ${token} on ${chainName(chain)}` };
+    const n = (k: number, w: string) => `${k} ${w}${k === 1 ? "" : "s"}`;
+    const label = h.more
+      ? `payTo ${short(a.payTo)} has received over 1000 ${token} transfers on ${chainName(chain)} since ${h.first} (${h.senders} senders in the first 1000)`
+      : `payTo ${short(a.payTo)} has received ${n(h.transfers, `${token} transfer`)} from ${n(h.senders, "sender")} on ${chainName(chain)} since ${h.first}`;
+    return { id: "payto.history", status: "info", label, detail };
+  } catch {
+    // The error text is not shown: the endpoint URL carries a key.
+    return { id: "payto.history", status: "info", label: `payTo history on ${chainName(chain)}: could not read` };
+  }
+}
+
 // ---------- INAM ----------
 
 /** Every INAM agent with a proven EVM wallet (`linked.erc8004_id`), keyed by lowercase wallet. The registry has no lookup by wallet. */
@@ -485,8 +523,8 @@ export async function checkUrl(url: string, opts: CheckOptions = {}): Promise<Ch
   const perPayTo = await Promise.all(
     payTos.map(async (a): Promise<CheckItem[]> => {
       if (!isEvmAddress(a.payTo)) return [{ id: "payto.nonevm", status: "info", label: `payTo ${short(a.payTo)} on ${a.network}: not an EVM address, so ERC-8004 and INAM wallet links do not apply` }];
-      const [erc, inam] = await Promise.all([walletErc8004(a.payTo, a.chainId, opts), linked ? walletInam(a.payTo, { ...opts, linkedWallets: linked }) : walletInam(a.payTo, opts)]);
-      return [...erc8004Items(a.payTo, erc), ...inam];
+      const [erc, inam, hist] = await Promise.all([walletErc8004(a.payTo, a.chainId, opts), linked ? walletInam(a.payTo, { ...opts, linkedWallets: linked }) : walletInam(a.payTo, opts), historyItem(a, opts)]);
+      return [...erc8004Items(a.payTo, erc), ...inam, ...(hist ? [hist] : [])];
     }),
   );
   checks.push(...perPayTo.flat());
