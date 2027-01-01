@@ -4,7 +4,7 @@ import {
   buildSignableContent, canonicalize, fromHex, keypairFromPrivateKey, publicKeyToDid, sha256Hex,
   sign, toBase64, toHex, verify, verifyRawEd25519, fromBase64, type Keypair, type ReceiptContentInput,
 } from "../sdk-js/src/index.js";
-import { sha256 } from "@noble/hashes/sha256";
+import { sha256 } from "@noble/hashes/sha2.js";
 
 /** Agent Receipts (github.com/webaesbyamin/agent-receipts, MIT) local receipt -> INAM receipt.
  *

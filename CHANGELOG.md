@@ -235,6 +235,10 @@ Each package in this repo (Node reference server, Cloudflare Worker, Python SDK)
 
 ## TypeScript/JavaScript SDK (`sdk-js`)
 
+### 0.25.4 — 2027-01-01
+- **Signing libraries moved to their current majors:** `@noble/ed25519` 2.3 to 3.3 and `@noble/hashes` 1.8 to 2.5. No API of this package changes. What `verify()` accepts is unchanged and now pinned by `tests/ed25519Edge.test.ts`, whose expected values were recorded on the old library first: the RFC 8032 key and a deterministic signature, and refusal of a non-canonical S, a wrong-length signature, small-order keys of order 1, 2 and 8, and a key with y >= p. The four interop vector files regenerate byte for byte.
+- `engines.node` is `>=20.19`. It said `>=18`, which was already untrue: `@noble/curves` 2.x, already a dependency, needs 20.19.
+
 ### 0.25.3 — 2027-01-01
 - **payTo history line in a URL check (`payto.history`).** With `transfersRpc` (chainId to an endpoint that answers `alchemy_getAssetTransfers`) or `INAM_TRANSFERS_RPC_<chainId>` set for the payment chain, the check adds how many transfers of the asked token payTo has received, from how many senders, and since when: "payTo 0xa2AD81…00c7 has received 307 USDC transfers from 46 senders on Base since 2026-09-09". It is always `info` and changes no verdict: every transfer of the token is counted, not only x402 payments, and a seller can pay itself from many wallets. Only the first 1000 transfers are read; a busier address reads "over 1000". Without a source there is no line, because public RPCs do not serve history. When the source fails the line says so without the error text, since the endpoint URL carries a key. `payToHistory` is exported. Asked for by a wallet team whose twelve test sellers all came back `caution` for the same two reasons.
 
@@ -316,6 +320,10 @@ Each package in this repo (Node reference server, Cloudflare Worker, Python SDK)
 - Shared schemas require `specHash`/`outputHash` to match `^sha256:[0-9a-f]{64}$`. Hash real content with the existing `sha256Hex` export: `` `sha256:${sha256Hex(text)}` ``.
 
 ## MCP server (`mcp`)
+
+### 0.6.3 — 2027-01-01
+- `engines.node` is `>=20.19`, following `inamprotocol` 0.25.4. No tool changes.
+- README: TensorBlock MCP Index badge (#223).
 
 ### 0.6.2 — 2026-11-25
 - `server.json` gains `title` ("INAM Protocol") and `icons` (512 px PNG and SVG), so registries and clients that show them have something to show. No change to the tools.
@@ -409,6 +417,9 @@ Each package in this repo (Node reference server, Cloudflare Worker, Python SDK)
 - Verified with a real `npm pack` + clean-room install (fresh throwaway project, no workspace/dev context) confirming `InamClient`, `generateKeypair`, and `canonicalize` all work from the published tarball.
 
 ## Node reference server & Cloudflare Worker
+
+### 0.17.1 (Node) / 0.17.1 (Worker) — 2027-01-01
+- Built on `@noble/ed25519` 3.3 and `@noble/hashes` 2.5 (sdk-js 0.25.4). Signature acceptance is unchanged; see the SDK entry for the pinned cases. No API or storage change.
 
 ### 0.17.0 (Node) / 0.17.0 (Worker) — 2027-01-01
 - **Hosted check: payTo history line.** `GET /v1/check` and `GET /v1/x402/check` add the `payto.history` line of sdk-js 0.25.3 for payment options on Ethereum and Base when the optional Worker secret `ALCHEMY_API_KEY` is set. Without the secret nothing changes. One extra outbound request per distinct payTo, inside the existing 10-minute cache. The Node reference server has no hosted check; its version moves with the Worker's.

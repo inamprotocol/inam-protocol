@@ -8,7 +8,7 @@
  * requires today; the draft's newer dictionary form is rejected there.
  */
 import { didToPublicKey, keypairFromPrivateKey, sign, verifyRawEd25519 } from "./crypto/keys.js";
-import { sha256 } from "@noble/hashes/sha256";
+import { sha256 } from "@noble/hashes/sha2.js";
 
 export const WEB_BOT_AUTH_TAG = "web-bot-auth";
 export const DIRECTORY_TAG = "http-message-signatures-directory";
