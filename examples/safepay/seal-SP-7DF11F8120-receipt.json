@@ -1,0 +1,35 @@
+{
+    "body": {
+        "at": "2026-11-12T17:30:05Z",
+        "chain": {
+            "hash": "902928eb0cc5e6ea469965e7143fedec42eae471c2b6e4e8d402c62cfea58832",
+            "prev": "216e3aa80b8890fad92f87aa05055819028da4acd5ef18463021b85537fbad28",
+            "seq": 615
+        },
+        "decision": {
+            "policyHash": "39a374c23cd806212f0e2893209dc3ec831e00412f292c882495398777c1ccb5",
+            "verdict": "allow"
+        },
+        "event": "payment.released",
+        "issuer": {
+            "kid": "6va2ZvttpwmkmJOR",
+            "name": "SafePay",
+            "signer": "2jTIlyXHYzxrsyTBTbKxdIaHQeOviyXq4Q5Bqvybpd8",
+            "url": "https://safepay.agentposhq.com"
+        },
+        "payment": {
+            "id": "24A84457WT555670H",
+            "rail": "paypal.capture"
+        },
+        "seal": "SP-7DF11F8120",
+        "terms": {
+            "amountMinor": "400",
+            "currency": "USD",
+            "payeeDomain": "demo.agentposhq.com",
+            "payeeSha256": "532f2bf402ed9465a3881fe02bc8bfdb961045e9e1e48a97b12f8d499c7185aa"
+        },
+        "v": "safepay-receipt-1"
+    },
+    "hash": "b26119277925c79254ddc0fbb5567ee0646a72d64b3c1fa8d4791f235abaf391",
+    "signature": "AGj3Jsq/ZtUGTeyD6Q7gp9V3uxfP2gTggloLp9yG/FpZ/0EjAqJxeZ2L6Bxy1uGGRYohXGEPZtU/fNYcakbyBw=="
+}
