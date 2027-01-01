@@ -74,7 +74,12 @@ export const ERC8004 = {
 /** Keyless public RPCs. Other chains are covered by the indexer only, or by `rpc` / INAM_RPC_<chainId>. */
 export const DEFAULT_RPC: Record<number, string> = {
   1: "https://ethereum-rpc.publicnode.com",
+  10: "https://optimism-rpc.publicnode.com",
+  56: "https://bsc-rpc.publicnode.com",
+  137: "https://polygon-bor-rpc.publicnode.com",
   8453: "https://base-rpc.publicnode.com",
+  42161: "https://arbitrum-one-rpc.publicnode.com",
+  43114: "https://avalanche-c-chain-rpc.publicnode.com",
   84532: "https://sepolia.base.org",
 };
 // One retry on a second public RPC. mainnet.base.org shares a 25 req/s limit across everyone on the same egress
@@ -87,7 +92,7 @@ const RPC_FALLBACK: Record<string, string> = {
 const TESTNET_CHAINS = new Set([84532, 11155111, 80002, 43113, 421614, 11155420]);
 const CHAIN_NAMES: Record<number, string> = { 1: "Ethereum", 10: "Optimism", 56: "BNB Chain", 137: "Polygon", 8453: "Base", 42161: "Arbitrum", 42220: "Celo", 43114: "Avalanche", 84532: "Base Sepolia", 11155111: "Sepolia" };
 // x402 v1 network names.
-const V1_NETWORKS: Record<string, number> = { base: 8453, "base-sepolia": 84532, ethereum: 1, sepolia: 11155111, polygon: 137, "polygon-amoy": 80002, avalanche: 43114, "avalanche-fuji": 43113 };
+const V1_NETWORKS: Record<string, number> = { base: 8453, "base-sepolia": 84532, ethereum: 1, sepolia: 11155111, polygon: 137, "polygon-amoy": 80002, avalanche: 43114, "avalanche-fuji": 43113, bsc: 56, optimism: 10, arbitrum: 42161 };
 const USDC_ASSETS = new Set(["0x833589fcd6edb6e08f4c7c32d4f71b54bda02913", "0x036cbd53842c5426634e7929541ec2318f3dcf7e", "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU"]);
 export const SHARED_HOSTING = /(^|\.)(workers\.dev|pages\.dev|vercel\.app|netlify\.app|onrender\.com|herokuapp\.com|fly\.dev|railway\.app|replit\.app|repl\.co|github\.io|deno\.dev|run\.app|azurewebsites\.net|ngrok-free\.app|ngrok\.app|trycloudflare\.com|amazonaws\.com|cloudfront\.net|web\.app|firebaseapp\.com|supabase\.co|modal\.run|lovable\.app|up\.railway\.app|ngrok-free\.dev|ondigitalocean\.app|convex\.site|chatgpt\.site|hstgr\.cloud|zuplo\.dev|deno\.net|val\.run|duckdns\.org|ddns\.net|servehttp\.com|contaboserver\.net|sslip\.io|nip\.io)$/i;
 const UA = "inam-check/1 (+https://github.com/inamprotocol/inam-protocol)";

@@ -34,6 +34,18 @@ Each one looks up the seller's payment details, wallet history and domain age, t
 
 The command line reads the 402 (payTo, network, price), looks the payTo up in ERC-8004 (identity and whether any feedback is tied to delivered work), the INAM registry, the host's Web Bot Auth key directory and the domain's RDAP age, and prints what it found. Exit code 1 when a key check fails, so it can gate a payment or a CI step. Details: [`sdk-js/README.md`](./sdk-js/README.md#inam-check-before-you-pay). The same check is also the MCP tool `inam_check` and the A2A skill `check`. The API answer adds a `next` step and `cachedAt` (cached 10 minutes).
 
+**Networks.** What the check reads for a payTo on each network:
+
+| Network | ERC-8004 identity and feedback | payTo payment history (hosted check) |
+|---|---|---|
+| Ethereum, Base | on-chain + indexer | yes |
+| Optimism, Arbitrum, Polygon, BNB Chain, Avalanche | on-chain + indexer | yes |
+| Celo | indexer only (on-chain read: issue #226) | yes |
+| Base Sepolia | on-chain + indexer | no |
+| any other EVM network | indexer; on-chain with your own RPC in `INAM_RPC_<chainId>` | no |
+
+The 402's payment terms are parsed for every network. The history line is information and changes no verdict.
+
 **Badge for sellers.** Show buyers your pre-payment verdict in your README (grey `unknown` when the target is invalid):
 
 ```md

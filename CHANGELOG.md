@@ -235,6 +235,9 @@ Each package in this repo (Node reference server, Cloudflare Worker, Python SDK)
 
 ## TypeScript/JavaScript SDK (`sdk-js`)
 
+### 0.25.6 — 2027-01-01
+- `check` reads the ERC-8004 registries on-chain on five more networks with no setup: Optimism, BNB Chain, Polygon, Arbitrum and Avalanche, through keyless public RPCs, beside Ethereum, Base and Base Sepolia. Before, a payTo on those networks got the indexer's total only. The registries were confirmed deployed at the same addresses on each (2027-01-01). v1 network names `bsc`, `optimism` and `arbitrum` are accepted as aliases. Celo is left to the fix discussed in issue #226. `INAM_RPC_<chainId>` still overrides.
+
 ### 0.25.5 — 2027-01-01
 - `check` names four more chains in its lines: Optimism, BNB Chain, Arbitrum and Celo, which read "chain 10" and so on before. Nothing else changes: which chains the ERC-8004 read and the v1 network names cover is as it was.
 
@@ -420,6 +423,9 @@ Each package in this repo (Node reference server, Cloudflare Worker, Python SDK)
 - Verified with a real `npm pack` + clean-room install (fresh throwaway project, no workspace/dev context) confirming `InamClient`, `generateKeypair`, and `canonicalize` all work from the published tarball.
 
 ## Node reference server & Cloudflare Worker
+
+### 0.17.3 (Node) / 0.17.3 (Worker) — 2027-01-01
+- The hosted check reads ERC-8004 on-chain on Optimism, BNB Chain, Polygon, Arbitrum and Avalanche (sdk-js 0.25.6). No new secret or binding.
 
 ### 0.17.2 (Node) / 0.17.2 (Worker) — 2027-01-01
 - **The payTo history line on six more networks** in the hosted check: Optimism, BNB Chain, Polygon, Arbitrum, Celo and Avalanche, beside Ethereum and Base. It is still an info line that changes no verdict, and it appears only when a 402 offers a token on that network as `eip155:<id>` or a v1 name the check knows.
