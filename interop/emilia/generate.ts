@@ -6,7 +6,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { buildSignableContent, canonicalize, keypairFromPrivateKey, sha256Hex, sign, toBase64, type ReceiptContentInput } from "../../sdk-js/src/index.js";
-import { sha256 } from "@noble/hashes/sha256";
+import { sha256 } from "@noble/hashes/sha2.js";
 
 const dir = fileURLToPath(new URL(".", import.meta.url));
 export const VECTORS_FILE = "consequence-admission-lifecycle-v0.1.vectors.json";

@@ -5,7 +5,7 @@
 // tests/countersignedInterop.test.ts checks that.
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { sha256 } from "@noble/hashes/sha256";
+import { sha256 } from "@noble/hashes/sha2.js";
 import { buildSignableContent, canonicalize, keypairFromPrivateKey, sign, toBase64, type ExecutionReceipt } from "../../sdk-js/src/index.js";
 import { buildErc8004Feedback } from "../../sdk-js/src/erc8004.js";
 import { httpOutputHash, httpSpecHash } from "../../sdk-js/src/http.js";

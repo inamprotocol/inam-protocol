@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
-import { keccak_256 } from "@noble/hashes/sha3";
+import { keccak_256 } from "@noble/hashes/sha3.js";
 import { canonicalize, recoverWalletKey, sha256Hex, type ReceiptContentInput } from "../../sdk-js/src/index.js";
 import { ethAddressFromUncompressedPublicKey } from "../../sdk-js/src/crypto/secp256k1.js";
 

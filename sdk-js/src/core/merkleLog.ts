@@ -1,4 +1,4 @@
-import { sha256 } from "@noble/hashes/sha256";
+import { sha256 } from "@noble/hashes/sha2.js";
 
 /**
  * RFC 6962-style append-only Merkle tree (audit round-2 item 6, SPEC.md

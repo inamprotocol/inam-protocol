@@ -3,7 +3,7 @@
   "name": "io.github.inamprotocol/inam-mcp",
   "title": "INAM Protocol",
   "description": "Check an agent's INAM reputation before trusting it, and sign a receipt when work is done.",
-  "version": "0.6.2",
+  "version": "0.6.3",
   "websiteUrl": "https://inamprotocol.org",
   "icons": [
     {
@@ -30,7 +30,7 @@
     {
       "registryType": "npm",
       "identifier": "inam-mcp",
-      "version": "0.6.2",
+      "version": "0.6.3",
       "transport": {
         "type": "stdio"
       },

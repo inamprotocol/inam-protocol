@@ -5,7 +5,7 @@
 // JS sorts keys by UTF-16 code unit, so "\u{1F600}" (D83D...) sorts BEFORE "￿"; code-point order does the opposite.
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { sha256 } from "@noble/hashes/sha256";
+import { sha256 } from "@noble/hashes/sha2.js";
 import { canonicalize } from "../../sdk-js/src/crypto/canonical.js";
 
 const cases: Array<[string, unknown]> = [

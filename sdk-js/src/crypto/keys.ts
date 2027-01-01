@@ -1,11 +1,9 @@
 import * as ed25519 from "@noble/ed25519";
-import { sha512 } from "@noble/hashes/sha512";
-import { sha256 } from "@noble/hashes/sha256";
+import { sha256, sha512 } from "@noble/hashes/sha2.js";
 import bs58 from "bs58";
 
-// @noble/ed25519 v2 needs a sha512 implementation wired in for the sync API.
-ed25519.etc.sha512Sync = (...msgs: Uint8Array[]) =>
-  sha512(ed25519.etc.concatBytes(...msgs));
+// @noble/ed25519 needs a sha512 implementation wired in for the sync API.
+ed25519.hashes.sha512 = sha512;
 
 // multicodec value for ed25519-pub (0xed) as a varint: [0xed, 0x01].
 const ED25519_MULTICODEC_PREFIX = Uint8Array.from([0xed, 0x01]);
@@ -35,7 +33,7 @@ export function didToPublicKey(did: string): Uint8Array {
 }
 
 export function generateKeypair(): Keypair {
-  return keypairFromPrivateKey(ed25519.utils.randomPrivateKey());
+  return keypairFromPrivateKey(ed25519.utils.randomSecretKey());
 }
 
 export function keypairFromPrivateKey(privateKey: Uint8Array): Keypair {
@@ -60,7 +58,7 @@ export function sign(message: Uint8Array, privateKey: Uint8Array): Uint8Array {
  */
 function isSmallOrderPublicKey(publicKey: Uint8Array): boolean {
   try {
-    return ed25519.Point.fromHex(publicKey).isSmallOrder();
+    return ed25519.Point.fromBytes(publicKey).isSmallOrder();
   } catch {
     return true; // not even a valid curve point -- reject alongside small-order
   }
