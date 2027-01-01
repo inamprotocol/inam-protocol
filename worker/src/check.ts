@@ -13,6 +13,9 @@ import * as receiptService from "./receiptService.js";
 import { renderBadgeSvg } from "./badgeService.js";
 import { CHECK_PRICE_UNITS, CHECK_PRICE_USDC, meterKey, refundKey } from "./apiKeys.js";
 
+/** chainId -> Alchemy host label, for the payTo history line. Each network must also be enabled for the app in the Alchemy dashboard. */
+const ALCHEMY_HOSTS: Record<number, string> = { 1: "eth-mainnet", 10: "opt-mainnet", 56: "bnb-mainnet", 137: "polygon-mainnet", 8453: "base-mainnet", 42161: "arb-mainnet", 42220: "celo-mainnet", 43114: "avax-mainnet" };
+
 /**
  * Hosted pre-payment check: GET /v1/check?target=<url | 0x wallet | did:key>[&method=POST][&rdap=0].
  *
@@ -63,7 +66,7 @@ export function checkHandler(app: Hono<AppEnv>) {
       // and tries an MCP session, which an explicit "GET" turns off.
       // payTo history needs an indexed source; without the secret the line is left out.
       const k = c.env.ALCHEMY_API_KEY;
-      const transfersRpc = k ? { 1: `https://eth-mainnet.g.alchemy.com/v2/${k}`, 8453: `https://base-mainnet.g.alchemy.com/v2/${k}` } : undefined;
+      const transfersRpc = k ? Object.fromEntries(Object.entries(ALCHEMY_HOSTS).map(([id, host]) => [id, `https://${host}.g.alchemy.com/v2/${k}`])) : undefined;
       report = await checkTarget(target, { registryUrl: self.origin, method: c.req.query("method") ? method : undefined, noRdap, fetch: f, transfersRpc });
     } catch (e) {
       return bad(c, `${(e as Error).message}. ${USAGE}`);

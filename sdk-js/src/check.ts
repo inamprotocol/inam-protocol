@@ -85,7 +85,7 @@ const RPC_FALLBACK: Record<string, string> = {
   "https://sepolia.base.org": "https://base-sepolia-rpc.publicnode.com",
 };
 const TESTNET_CHAINS = new Set([84532, 11155111, 80002, 43113, 421614, 11155420]);
-const CHAIN_NAMES: Record<number, string> = { 1: "Ethereum", 8453: "Base", 84532: "Base Sepolia", 137: "Polygon", 43114: "Avalanche", 11155111: "Sepolia" };
+const CHAIN_NAMES: Record<number, string> = { 1: "Ethereum", 10: "Optimism", 56: "BNB Chain", 137: "Polygon", 8453: "Base", 42161: "Arbitrum", 42220: "Celo", 43114: "Avalanche", 84532: "Base Sepolia", 11155111: "Sepolia" };
 // x402 v1 network names.
 const V1_NETWORKS: Record<string, number> = { base: 8453, "base-sepolia": 84532, ethereum: 1, sepolia: 11155111, polygon: 137, "polygon-amoy": 80002, avalanche: 43114, "avalanche-fuji": 43113 };
 const USDC_ASSETS = new Set(["0x833589fcd6edb6e08f4c7c32d4f71b54bda02913", "0x036cbd53842c5426634e7929541ec2318f3dcf7e", "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU"]);
