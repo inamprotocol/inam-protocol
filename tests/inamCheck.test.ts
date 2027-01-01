@@ -8,6 +8,7 @@ const DID = "did:key:z6MkpayeeEXAMPLE";
 const REG = "https://registry.test";
 const key = keypairFromPrivateKey(new Uint8Array(Buffer.from("n4Ni-HpISpVObnQMW0wOhCKROaIKqKtW_2ZYb2p9KcU", "base64url")));
 
+const HISTORY = "https://history.test/v2/SECRETKEY";
 const word = (n: number) => n.toString(16).padStart(64, "0");
 const rpcResult = (hex: string) => new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: `0x${hex}` }));
 const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status, headers: { "content-type": "application/json" } });
@@ -24,6 +25,7 @@ interface World {
   agentDown?: boolean; // search works, per-agent lookups 503
   erc8004Down?: boolean;
   rpcPrimary429?: boolean;
+  history?: { from: string[]; more?: boolean } | "down";
 }
 
 function stub(w: World) {
@@ -66,6 +68,12 @@ function stub(w: World) {
         const tagged = data.includes(Buffer.from("inam-receipt").toString("hex"));
         return rpcResult(word(tagged ? (w.feedback?.receiptBacked ?? 0) : (w.feedback?.total ?? 0)) + word(0) + word(0)); // getSummary
       }
+    }
+    if (url === HISTORY) {
+      if (w.history === "down" || !w.history) return json({ error: { message: `bad key in ${HISTORY}` } }, 401);
+      const p = JSON.parse(String(init?.body)).params[0];
+      if (p.toAddress !== PAYTO || p.order !== "asc") return json({ error: { message: "unexpected params" } }, 400);
+      return json({ result: { transfers: w.history.from.map((from, i) => ({ from, metadata: { blockTimestamp: `2026-09-0${i + 1}T10:00:00.000Z` } })), ...(w.history.more ? { pageKey: "next" } : {}) } });
     }
     if (url.startsWith(`${REG}/v1/agents/did`)) return json({ error: "AGENT_NOT_FOUND" }, 404);
     return new Response("unexpected", { status: 599 });
@@ -161,6 +169,26 @@ describe("inam check", () => {
     stub({ erc8004Owned: 1, rpcPrimary429: true });
     const r = await run(PAYTO);
     expect(r.checks.find((c) => c.id === "erc8004.identity")).toMatchObject({ status: "pass", label: expect.stringMatching(/on-chain on Base: 1/) });
+  });
+
+  it("payTo history is an info line that never moves the verdict, and never shows the keyed endpoint", async () => {
+    const withHistory = (w: World) => (stub(w), checkTarget("https://seller.example/api", { registryUrl: REG, transfersRpc: { 8453: HISTORY } }));
+    const line = (r: Awaited<ReturnType<typeof run>>) => r.checks.find((c) => c.id === "payto.history");
+
+    const none = await (stub({}), run("https://seller.example/api"));
+    expect(line(none)).toBeUndefined(); // no source configured: no line
+
+    const busy = await withHistory({ history: { from: ["0xAAA", "0xaaa", "0xbbb"] } });
+    expect(line(busy)).toMatchObject({ status: "info", label: "payTo 0x111111…1111 has received 3 USDC transfers from 2 senders on Base since 2026-09-01" });
+    expect(busy.verdict).toBe(none.verdict);
+
+    expect(line(await withHistory({ history: { from: [] } }))?.label).toBe("payTo 0x111111…1111 has never received USDC on Base");
+    expect(line(await withHistory({ history: { from: ["0xa"], more: true } }))?.label).toContain("over 1000 USDC transfers");
+
+    const down = await withHistory({ history: "down" });
+    expect(line(down)).toMatchObject({ status: "info", label: "payTo history on Base: could not read" });
+    expect(JSON.stringify(down)).not.toContain("SECRETKEY");
+    expect(down.verdict).toBe(none.verdict);
   });
 
   it("fails on a non-402 answer and on plain http", async () => {
