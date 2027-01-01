@@ -29,3 +29,9 @@ A broken seller signature or a `receiptId` that does not recompute is `invalid` 
 **Test keys.** Both DIDs come from private keys derived from public strings in `generate.ts`, so anyone can sign as them. They exist only for these fixtures.
 
 **Not covered.** Whether the bytes met the agreed criteria. Whether the seller's key belongs to the merchant of record. Payment: INAM never moves or verifies money.
+
+## Independent replays
+
+Verifiers written by others, without the INAM SDK, that reach the three verdicts above from `vectors.json`. They are their authors' projects; INAM does not run or vouch for them.
+
+- [PetitLapinLabs/agent-exchange](https://github.com/PetitLapinLabs/agent-exchange/tree/inam-delivery-interop-pilot/experiments/inam-delivery-interop) (Kenneth Shank, Petit Lapin Trading): offline, Node built-ins only, with `vectors.json` unchanged beside it (SHA-256 `a9e34fd3…1cdd5c`). We ran it on 2026-12-26 at commit `7ec6bf6` (Node 24.19.0): 15 tests pass, and a buyer forged from the Ed25519 identity point with an all-zero signature is refused. Later commits were not run by us.
