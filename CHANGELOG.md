@@ -235,6 +235,9 @@ Each package in this repo (Node reference server, Cloudflare Worker, Python SDK)
 
 ## TypeScript/JavaScript SDK (`sdk-js`)
 
+### 0.25.5 — 2027-01-01
+- `check` names four more chains in its lines: Optimism, BNB Chain, Arbitrum and Celo, which read "chain 10" and so on before. Nothing else changes: which chains the ERC-8004 read and the v1 network names cover is as it was.
+
 ### 0.25.4 — 2027-01-01
 - **Signing libraries moved to their current majors:** `@noble/ed25519` 2.3 to 3.3 and `@noble/hashes` 1.8 to 2.5. No API of this package changes. What `verify()` accepts is unchanged and now pinned by `tests/ed25519Edge.test.ts`, whose expected values were recorded on the old library first: the RFC 8032 key and a deterministic signature, and refusal of a non-canonical S, a wrong-length signature, small-order keys of order 1, 2 and 8, and a key with y >= p. The four interop vector files regenerate byte for byte.
 - `engines.node` is `>=20.19`. It said `>=18`, which was already untrue: `@noble/curves` 2.x, already a dependency, needs 20.19.
@@ -417,6 +420,9 @@ Each package in this repo (Node reference server, Cloudflare Worker, Python SDK)
 - Verified with a real `npm pack` + clean-room install (fresh throwaway project, no workspace/dev context) confirming `InamClient`, `generateKeypair`, and `canonicalize` all work from the published tarball.
 
 ## Node reference server & Cloudflare Worker
+
+### 0.17.2 (Node) / 0.17.2 (Worker) — 2027-01-01
+- **The payTo history line on six more networks** in the hosted check: Optimism, BNB Chain, Polygon, Arbitrum, Celo and Avalanche, beside Ethereum and Base. It is still an info line that changes no verdict, and it appears only when a 402 offers a token on that network as `eip155:<id>` or a v1 name the check knows.
 
 ### 0.17.1 (Node) / 0.17.1 (Worker) — 2027-01-01
 - Built on `@noble/ed25519` 3.3 and `@noble/hashes` 2.5 (sdk-js 0.25.4). Signature acceptance is unchanged; see the SDK entry for the pinned cases. No API or storage change.
