@@ -235,6 +235,9 @@ Each package in this repo (Node reference server, Cloudflare Worker, Python SDK)
 
 ## TypeScript/JavaScript SDK (`sdk-js`)
 
+### 0.25.3 — 2027-01-01
+- **payTo history line in a URL check (`payto.history`).** With `transfersRpc` (chainId to an endpoint that answers `alchemy_getAssetTransfers`) or `INAM_TRANSFERS_RPC_<chainId>` set for the payment chain, the check adds how many transfers of the asked token payTo has received, from how many senders, and since when: "payTo 0xa2AD81…00c7 has received 307 USDC transfers from 46 senders on Base since 2026-09-09". It is always `info` and changes no verdict: every transfer of the token is counted, not only x402 payments, and a seller can pay itself from many wallets. Only the first 1000 transfers are read; a busier address reads "over 1000". Without a source there is no line, because public RPCs do not serve history. When the source fails the line says so without the error text, since the endpoint URL carries a key. `payToHistory` is exported. Asked for by a wallet team whose twelve test sellers all came back `caution` for the same two reasons.
+
 ### 0.25.2 — 2026-12-17
 - **`verifyCheckAttestation(report)`** checks the signature on a paid check's answer (`GET /v1/x402/check`, SPEC v0.46): true when `attestation.signature` is the signer's Ed25519 signature over the canonical form of the report without `attestation`. It proves the signer issued those bytes; whether to trust `attestation.signer` is the caller's decision. Type `AttestedCheckReport` is exported.
 - **Receipt types carry the on-chain settlement members** of SPEC v0.45: `settlement.method`, `network`, `transaction` and `authorizationCommitment` in `ReceiptContentInput` and `ExecutionReceipt`, and `draftReceiptSchema` accepts them and refuses an unknown member inside a signed part.
@@ -406,6 +409,9 @@ Each package in this repo (Node reference server, Cloudflare Worker, Python SDK)
 - Verified with a real `npm pack` + clean-room install (fresh throwaway project, no workspace/dev context) confirming `InamClient`, `generateKeypair`, and `canonicalize` all work from the published tarball.
 
 ## Node reference server & Cloudflare Worker
+
+### 0.17.0 (Node) / 0.17.0 (Worker) — 2027-01-01
+- **Hosted check: payTo history line.** `GET /v1/check` and `GET /v1/x402/check` add the `payto.history` line of sdk-js 0.25.3 for payment options on Ethereum and Base when the optional Worker secret `ALCHEMY_API_KEY` is set. Without the secret nothing changes. One extra outbound request per distinct payTo, inside the existing 10-minute cache. The Node reference server has no hosted check; its version moves with the Worker's.
 
 ### 0.16.0 (Node) / 0.16.0 (Worker) — 2026-12-21
 - **Negative evidence never raises a `trustScore` (SPEC v0.47, issue #205).** The last term of the score counts successful weight only, in both runtimes. A weighing non-performance report on a worker with little history used to add more through that term than it took through the success rate (5.5 became 5.9 in the test); it now lowers the score. No live score changes: on 2026-12-17 none of the 29 registered agents had a success rate below 1. No migration; scores are computed on read.
