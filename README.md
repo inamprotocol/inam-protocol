@@ -39,8 +39,7 @@ The command line reads the 402 (payTo, network, price), looks the payTo up in ER
 | Network | ERC-8004 identity and feedback | payTo payment history (hosted check) |
 |---|---|---|
 | Ethereum, Base | on-chain + indexer | yes |
-| Optimism, Arbitrum, Polygon, BNB Chain, Avalanche | on-chain + indexer | yes |
-| Celo | indexer only (on-chain read: issue #226) | yes |
+| Optimism, Arbitrum, Polygon, BNB Chain, Avalanche, Celo | on-chain + indexer | yes |
 | Base Sepolia | on-chain + indexer | no |
 | any other EVM network | indexer; on-chain with your own RPC in `INAM_RPC_<chainId>` | no |
 
