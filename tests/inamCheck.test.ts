@@ -259,6 +259,45 @@ describe("injected fetch and next step (hosted check)", () => {
     expect(urls).toContain(`${REG}/v1/agents/${encodeURIComponent(DID)}/reputation`);
   });
 
+  // A Celo seller: one agent on Celo and one on Base, with different counts, so the source of the number shows.
+  const celoFetch = (network: string, celoRpcDown = false) => {
+    const celoCalls: string[] = [];
+    const baseCalls: string[] = [];
+    const f = (async (input: string | URL | Request, init?: RequestInit) => {
+      const url = String(input instanceof Request ? input.url : input);
+      if (url === "https://celo.example/api") return json({ x402Version: 1, accepts: [{ scheme: "exact", network, maxAmountRequired: "1000", asset: "0xcebA9300f2b948710d2653dD7B07f33A8B32118C", payTo: PAYTO, extra: { name: "USDC" } }] }, 402);
+      if (url.startsWith("https://api.8004scan.io/api/v1/agents")) return json({ items: [{ chain_id: 42220, token_id: 9, owner_address: PAYTO, total_feedbacks: 2 }, { chain_id: 8453, token_id: 7, owner_address: PAYTO, total_feedbacks: 3 }] });
+      if (url.startsWith(`${REG}/v1/agents/search`)) return json({ agents: [], hasMore: false });
+      if (url.includes("base.org") || url.includes("base-rpc")) baseCalls.push(url);
+      if (url === "https://celo-rpc.publicnode.com") {
+        const data: string = JSON.parse(String(init?.body)).params[0].data;
+        celoCalls.push(data.slice(0, 10));
+        if (celoRpcDown) return new Response("unavailable", { status: 503 });
+        if (data.startsWith("0x70a08231")) return rpcResult(word(1)); // balanceOf
+        if (data.startsWith("0x42dd519c")) return rpcResult(word(32) + word(1) + "22".repeat(20).padStart(64, "0")); // getClients
+        if (data.startsWith("0x81bbba58")) return rpcResult(word(data.includes(Buffer.from("inam-receipt").toString("hex")) ? 0 : 4) + word(0) + word(0)); // getSummary
+      }
+      return new Response("unexpected", { status: 599 });
+    }) as typeof fetch;
+    return { f, celoCalls, baseCalls };
+  };
+
+  it.each(["eip155:42220", "celo"])("reads ERC-8004 on Celo for a payTo on %s, never on Base", async (network) => {
+    const { f, celoCalls, baseCalls } = celoFetch(network);
+    const r = await checkTarget("https://celo.example/api", { registryUrl: REG, fetch: f });
+    expect(r.payment?.accepts[0]).toMatchObject({ chainId: 42220 });
+    expect(r.checks.find((c) => c.id === "erc8004.identity")?.label).toMatch(/on-chain on Celo: 1/);
+    expect(r.checks.find((c) => c.id === "erc8004.feedback")).toMatchObject({ status: "warn", label: "ERC-8004 feedback: 4, none tied to a task receipt" });
+    expect(celoCalls).toContain("0x81bbba58");
+    expect(baseCalls).toEqual([]);
+  });
+
+  it("says so when the feedback count comes from the indexer", async () => {
+    const { f } = celoFetch("eip155:42220", true);
+    const r = await checkTarget("https://celo.example/api", { registryUrl: REG, fetch: f });
+    expect(r.checks.find((c) => c.id === "erc8004.feedback")).toMatchObject({ status: "warn", label: "ERC-8004 feedback: 5 across all chains (indexer count, not read on-chain)" });
+  });
+
   it("suggests a step from the worst line", async () => {
     stub({});
     expect(nextStep(await run("https://seller.example/api"))).toMatch(/ERC-8004/);

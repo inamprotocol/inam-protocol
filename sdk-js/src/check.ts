@@ -79,6 +79,7 @@ export const DEFAULT_RPC: Record<number, string> = {
   137: "https://polygon-bor-rpc.publicnode.com",
   8453: "https://base-rpc.publicnode.com",
   42161: "https://arbitrum-one-rpc.publicnode.com",
+  42220: "https://celo-rpc.publicnode.com",
   43114: "https://avalanche-c-chain-rpc.publicnode.com",
   84532: "https://sepolia.base.org",
 };
@@ -92,7 +93,7 @@ const RPC_FALLBACK: Record<string, string> = {
 const TESTNET_CHAINS = new Set([84532, 11155111, 80002, 43113, 421614, 11155420]);
 const CHAIN_NAMES: Record<number, string> = { 1: "Ethereum", 10: "Optimism", 56: "BNB Chain", 137: "Polygon", 8453: "Base", 42161: "Arbitrum", 42220: "Celo", 43114: "Avalanche", 84532: "Base Sepolia", 11155111: "Sepolia" };
 // x402 v1 network names.
-const V1_NETWORKS: Record<string, number> = { base: 8453, "base-sepolia": 84532, ethereum: 1, sepolia: 11155111, polygon: 137, "polygon-amoy": 80002, avalanche: 43114, "avalanche-fuji": 43113, bsc: 56, optimism: 10, arbitrum: 42161 };
+const V1_NETWORKS: Record<string, number> = { base: 8453, "base-sepolia": 84532, ethereum: 1, sepolia: 11155111, polygon: 137, "polygon-amoy": 80002, avalanche: 43114, "avalanche-fuji": 43113, bsc: 56, optimism: 10, arbitrum: 42161, celo: 42220 };
 const USDC_ASSETS = new Set(["0x833589fcd6edb6e08f4c7c32d4f71b54bda02913", "0x036cbd53842c5426634e7929541ec2318f3dcf7e", "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU"]);
 export const SHARED_HOSTING = /(^|\.)(workers\.dev|pages\.dev|vercel\.app|netlify\.app|onrender\.com|herokuapp\.com|fly\.dev|railway\.app|replit\.app|repl\.co|github\.io|deno\.dev|run\.app|azurewebsites\.net|ngrok-free\.app|ngrok\.app|trycloudflare\.com|amazonaws\.com|cloudfront\.net|web\.app|firebaseapp\.com|supabase\.co|modal\.run|lovable\.app|up\.railway\.app|ngrok-free\.dev|ondigitalocean\.app|convex\.site|chatgpt\.site|hstgr\.cloud|zuplo\.dev|deno\.net|val\.run|duckdns\.org|ddns\.net|servehttp\.com|contaboserver\.net|sslip\.io|nip\.io)$/i;
 const UA = "inam-check/1 (+https://github.com/inamprotocol/inam-protocol)";
@@ -314,6 +315,7 @@ function erc8004Items(wallet: string, r: WalletErc8004): CheckItem[] {
   const f = r.feedback;
   if (!f) items.push({ id: "erc8004.feedback", status: r.errors.length ? "warn" : "info", label: "ERC-8004 feedback: not checked", detail: r.errors.join("; ") || undefined });
   else if (f.receiptBacked > 0) items.push({ id: "erc8004.feedback", status: "pass", label: `ERC-8004 feedback: ${f.total}, of which ${f.receiptBacked} backed by a signed INAM receipt` });
+  else if (f.source === "indexer") items.push({ id: "erc8004.feedback", status: "warn", label: `ERC-8004 feedback: ${f.total} across all chains (indexer count, not read on-chain)` });
   else if (f.total > 0) items.push({ id: "erc8004.feedback", status: "warn", label: `ERC-8004 feedback: ${f.total}, none tied to a task receipt`, detail: "Bare scores: any wallet can send them, nothing links them to delivered work." });
   else items.push({ id: "erc8004.feedback", status: "warn", label: "ERC-8004 feedback: none" });
   return items;
